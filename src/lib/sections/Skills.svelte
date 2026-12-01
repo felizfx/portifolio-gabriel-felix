@@ -5,7 +5,7 @@
 </script>
 
 <Section id="skills" label="Skills">
-	<SectionBody>
+	<SectionBody eyebrow="03 · Com o que trabalho">
 		<Heading level={2}>Skills</Heading>
 		<dl class="groups">
 			{#each site.skills as group (group.name)}

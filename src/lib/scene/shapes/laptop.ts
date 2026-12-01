@@ -66,16 +66,16 @@ export const laptop: Shape = {
 		...screen(),
 		...box(-16, 1, -11, W, SCREEN_H, 1, (x, y) => (Math.hypot(x - 15.5, y - 10) < 2.6 ? RED_500 : CREAM_SHADE)),
 		// caneca
-		...cylinder(25, 0, 3, 2, 6, (y) => (y === 5 ? CREAM : RED_400)),
-		...box(27, 2, 2, 2, 3, 1, (x, y) => (x === 0 && y === 1 ? null : RED_400)),
+		...cylinder(25, 0, 5, 2, 6, (y) => (y === 5 ? CREAM : RED_400)),
+		...box(27, 2, 4, 2, 3, 1, (x, y) => (x === 0 && y === 1 ? null : RED_400)),
 		// vapor do café
 		...withFx(
-			[...box(24, 6, 2, 1, 1, 1, CREAM), ...box(25, 6, 3, 1, 1, 1, CREAM), ...box(24, 6, 3, 1, 1, 1, CREAM_SHADE), ...box(25, 6, 2, 1, 1, 1, CREAM)],
+			[...box(24, 6, 4, 1, 1, 1, CREAM), ...box(25, 6, 5, 1, 1, 1, CREAM), ...box(24, 6, 5, 1, 1, 1, CREAM_SHADE), ...box(25, 6, 4, 1, 1, 1, CREAM)],
 			(_voxel, index) => ({ kind: 'steam', phase: index / 4 })
 		),
 		// pilha de livros
-		...box(-34, 0, 0, 12, 2, 8, (x) => (x > 9 ? CREAM : RED_500), true),
-		...box(-33, 2, 1, 12, 2, 8, (x) => (x > 9 ? CREAM_SHADE : CREAM), true),
-		...box(-34, 4, 0, 11, 2, 8, (x) => (x > 8 ? CREAM : RED_700), true)
+		...box(20, 0, -12, 12, 2, 8, (x) => (x > 9 ? CREAM : RED_500), true),
+		...box(21, 2, -11, 12, 2, 8, (x) => (x > 9 ? CREAM_SHADE : CREAM), true),
+		...box(20, 4, -12, 11, 2, 8, (x) => (x > 8 ? CREAM : RED_700), true)
 	]
 };

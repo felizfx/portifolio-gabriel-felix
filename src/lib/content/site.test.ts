@@ -31,3 +31,9 @@ test('o LinkedIn é um link de verdade', () => {
 	expect(isTodo(site.contact.linkedin)).toBe(false);
 	expect(site.contact.linkedin).toMatch(/^https:\/\/www\.linkedin\.com\/in\//);
 });
+
+test('o perfil se apresenta como full stack', () => {
+	expect(site.about.join(' ')).toMatch(/full stack/i);
+	expect(site.tagline).toMatch(/full stack/i);
+	expect(site.about.join(' ')).not.toMatch(/meu lugar é o backend/i);
+});

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { EYE_CELLS, EYE_HALF_HEIGHT, irisVisibility, SHAPES } from './index';
+import { EYE_CELLS, EYE_HALF_HEIGHT, SHAPES } from './index';
 import { MAT } from '../stations';
 import type { ShapeId, Voxel } from '../types';
 
@@ -64,6 +64,13 @@ describe('olho', () => {
 		expect(Math.min(...over.map((v) => v.z))).toBeGreaterThan(Math.max(...under.map((v) => v.z)));
 	});
 
+	test('a íris inteira fica num único plano, acima de toda a esclera (pode deslizar sem afundar nela)', () => {
+		const irisZ = new Set(voxels.filter(isIris).map((v) => v.z));
+		expect(irisZ.size).toBe(1);
+		const [plane] = [...irisZ];
+		expect(plane).toBeGreaterThan(Math.max(...byPart('sclera').map((v) => v.z)));
+	});
+
 	test('a íris vem primeiro na lista', () => {
 		expect(isIris(voxels[0])).toBe(true);
 	});
@@ -86,18 +93,21 @@ describe('olho', () => {
 		expect(new Set(byPart('pupil').map((v) => v.color))).toEqual(new Set(['#0d0a0a']));
 	});
 
-	test('a íris some aos poucos atrás da pálpebra, sem aparecer e sumir de repente', () => {
-		expect(irisVisibility(0, 0)).toBe(1);
-		expect(irisVisibility(0, EYE_HALF_HEIGHT - 1.5)).toBe(1);
-		expect(irisVisibility(0, EYE_HALF_HEIGHT + 1)).toBe(0);
-		expect(irisVisibility(14, 0)).toBe(0);
-		let previous = 1;
-		for (let y = 0; y <= EYE_HALF_HEIGHT + 2; y += 0.1) {
-			const now = irisVisibility(0, y);
-			expect(now).toBeLessThanOrEqual(previous);
-			expect(previous - now).toBeLessThan(0.2); // sem saltos: nada de cubo piscando
-			previous = now;
-		}
+	test('a borda das pálpebras fica à frente da íris, que passa por baixo delas ao olhar para os lados', () => {
+		const irisFront = Math.max(...voxels.filter(isIris).map((v) => v.z));
+		// toda célula de pálpebra encostada na abertura, acima ou abaixo da íris
+		const rim = [-6, -3, 0, 3, 6].flatMap((x) => {
+			const column = voxels.filter((v) => v.x === x && v.part === 'frame' && v.z > 0);
+			const top = Math.min(...column.filter((v) => v.y > 0).map((v) => v.y));
+			const bottom = Math.max(...column.filter((v) => v.y < 0).map((v) => v.y));
+			return [top, bottom].map((y) => Math.max(...column.filter((v) => v.y === y).map((v) => v.z)));
+		});
+		for (const z of rim) expect(z).toBeGreaterThan(irisFront);
+	});
+
+	test('todos os cubos da íris têm tamanho cheio e ficam dentro da abertura em repouso', () => {
+		const lidAt = new Set(voxels.filter((v) => v.part === 'frame' && v.z > 0).map((v) => `${v.x},${v.y}`));
+		for (const v of voxels.filter(isIris)) expect(lidAt.has(`${v.x},${v.y}`), JSON.stringify(v)).toBe(false);
 	});
 
 	test('o desenho 2D (usado sem WebGL) cobre as mesmas partes', () => {

@@ -27,10 +27,16 @@ export type SkillGroup = { name: string; items: string[] };
 export const site = {
 	name: 'Gabriel Felix',
 	role: 'Engenheiro de Software',
-	tagline: '19 anos, 4 de mercado. Construo backends que aguentam o tranco.',
+	tagline: '19 anos, 4 de mercado. Full stack, do banco de dados à interface.',
+	/** Fatos rápidos mostrados no "Sobre". */
+	facts: [
+		{ value: '19', label: 'anos' },
+		{ value: '4', label: 'anos de mercado' },
+		{ value: 'Full stack', label: 'do front ao back' }
+	],
 	about: [
-		'Comecei a trabalhar com software aos 15 e não parei mais. Passei pelo PicPay e hoje estou na Benup.',
-		'Meu lugar é o backend: APIs, dados e cloud, com código testado para dormir tranquilo depois do deploy.'
+		'Sou desenvolvedor full stack. Comecei a trabalhar com software aos 15, passei pelo PicPay e hoje estou na Benup.',
+		'Cuido do produto de ponta a ponta: interface, API, banco de dados e cloud, com testes para manter tudo de pé.'
 	],
 	jobs: [
 		{

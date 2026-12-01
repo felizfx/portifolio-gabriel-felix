@@ -16,6 +16,10 @@ const UNIT = WORLD_WIDTH / (HALF_W * 2 + 1);
 /** Metade da altura da abertura, em células. Usado pela piscada. */
 export const EYE_HALF_HEIGHT = 6;
 
+/** A esclera vai até a altura 4; a íris fica logo à frente dela, e a borda das pálpebras à frente da íris. */
+const IRIS_Z = 5;
+const LID_HEIGHT = 6;
+
 const IRIS_RADIUS = 5.3;
 const PUPIL_RADIUS = 2.3;
 
@@ -30,15 +34,6 @@ function openHalf(x: number): number {
 	return (EYE_HALF_HEIGHT + 0.4) * Math.cos((x / reach) * (Math.PI / 2)) ** 0.75;
 }
 const inOpening = (x: number, y: number) => Math.abs(y) <= openHalf(x);
-
-/**
- * Quanto de um cubo da íris aparece no ponto (x, y), de 0 a 1. Perto da pálpebra ele encolhe
- * aos poucos até sumir atrás dela — sem isso os cubos da borda ficam aparecendo e sumindo.
- */
-export function irisVisibility(x: number, y: number): number {
-	const inside = openHalf(x) - Math.abs(y) + 0.3;
-	return inside > 0 ? (inside < 1 ? inside : 1) : 0;
-}
 
 export type EyeCell = { x: number; y: number; color: string; part: VoxelPart };
 
@@ -74,10 +69,13 @@ function baseHeight(x: number, y: number): number {
 		// esclera: calota, mais alta no centro
 		return 1 + Math.round(3 * Math.sqrt(Math.max(0, 1 - (x / 14) ** 2 - (y / 8) ** 2)));
 	}
-	// pálpebras: mais grossas junto à abertura, afinando para a borda
+	// pálpebras: a borda junto à abertura é a parte mais alta do olho — fica à frente da íris,
+	// que passa por baixo dela ao olhar para os lados (nada de cortar cubos). Depois afina em degraus.
 	const edge = Math.abs(x / (HALF_W + 0.5)) ** 2.6 + Math.abs(y / (HALF_H + 0.5)) ** 2.6;
 	const nearOpening = inOpening(x, y - Math.sign(y)) || inOpening(x - Math.sign(x), y);
-	return 2 + (nearOpening ? 2 : edge < 0.55 ? 1 : 0);
+	if (nearOpening) return LID_HEIGHT;
+	const secondRing = inOpening(x, y - 2 * Math.sign(y)) || inOpening(x - 2 * Math.sign(x), y);
+	return secondRing ? LID_HEIGHT - 1 : edge < 0.6 ? LID_HEIGHT - 2 : LID_HEIGHT - 3;
 }
 
 function build(): { voxels: Voxel[]; cells: EyeCell[] } {
@@ -108,8 +106,9 @@ function build(): { voxels: Voxel[]; cells: EyeCell[] } {
 		for (let z = top; z >= Math.max(1, lowest); z--) front.push({ ...cell, z });
 		back.push({ x: cell.x, y: cell.y, z: 0, color: RED_600, part: 'frame' });
 	}
-	// íris e pupila ficam um degrau à frente da esclera (córnea)
-	const raised: Voxel[] = iris.map((cell) => ({ ...cell, z: height(cell.x, cell.y) + 1 }));
+	// Íris e pupila formam um disco plano à frente do ponto mais alto da esclera. Tem que ser um
+	// plano só: se acompanhasse a curva, as bordas afundariam nos cubos vizinhos ao olhar para o lado.
+	const raised: Voxel[] = iris.map((cell) => ({ ...cell, z: IRIS_Z }));
 
 	const irisAt = new Map(iris.map((cell) => [`${cell.x},${cell.y}`, cell]));
 	const cells = base.map((cell) => irisAt.get(`${cell.x},${cell.y}`) ?? cell);

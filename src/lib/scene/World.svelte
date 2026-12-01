@@ -33,7 +33,7 @@
 	import type { SceneQuality } from './quality';
 	import { assembly, cameraPose, mascotPose, type CameraPose, type MascotPose } from './rig';
 	import { CREAM, RED_300, RED_500, RED_600, RED_700, RED_800, RED_900 } from './shapes/colors';
-	import { EYE_HALF_HEIGHT, irisVisibility, SHAPES } from './shapes/index';
+	import { EYE_HALF_HEIGHT, SHAPES } from './shapes/index';
 	import { fitShape, mulberry32, scatterSlots } from './slots';
 	import { MAT, STATIONS } from './stations';
 	import type { Slot } from './types';
@@ -101,7 +101,8 @@
 	const eyeMesh = new InstancedMesh(cubeGeometry, cubeMaterial, eyeCount);
 	eyeMesh.frustumCulled = false;
 	eyeMesh.castShadow = quality.shadows;
-	eyeMesh.receiveShadow = quality.shadows;
+	// o olho projeta sombra no chão mas não recebe: sombra própria em cubos tão pequenos vira mancha
+	eyeMesh.receiveShadow = false;
 	const mascot = new Group();
 	mascot.add(eyeMesh);
 	const lid = new Color(RED_500);
@@ -398,10 +399,9 @@
 			} else {
 				morphSlot(slot, slot, 0, i, pose);
 				if (IRIS_PARTS.has(slot.part)) {
+					// a íris desliza sobre a esclera; o que passar da abertura fica atrás da pálpebra, que é mais alta
 					pose.x += lookX;
 					pose.y += lookY;
-					// perto da pálpebra o cubo encolhe aos poucos até sumir atrás dela
-					pose.scale *= irisVisibility(pose.x, pose.y);
 				}
 				if (closed > 0 && slot.part !== 'frame' && lidCovers(slot.y, EYE_HALF_HEIGHT, closed)) {
 					const tint = Math.abs(slot.y) - seam < 0.6 ? lidLine : lid;
@@ -536,8 +536,8 @@
 		writeEye(intro, gazeX, gazeY, intro >= 1 ? currentBlink(now) : 0);
 
 		const ease = 1 - Math.exp(-delta * 5);
-		tiltY += (Math.max(-1, Math.min(1, leanX)) * 0.38 - tiltY) * ease;
-		tiltX += (Math.max(-1, Math.min(1, -leanY)) * 0.24 - tiltX) * ease;
+		tiltY += (Math.max(-1, Math.min(1, leanX)) * 0.2 - tiltY) * ease;
+		tiltX += (Math.max(-1, Math.min(1, -leanY)) * 0.14 - tiltX) * ease;
 		mascot.quaternion.copy(camera.quaternion);
 		mascot.rotateX(tiltX);
 		mascot.rotateY(tiltY);

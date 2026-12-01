@@ -8,7 +8,7 @@
 </script>
 
 <Section id="trajetoria" label="Trajetória">
-	<SectionBody>
+	<SectionBody eyebrow="02 · Por onde passei">
 		<Heading level={2}>Trajetória</Heading>
 		<Timeline>
 			{#each site.jobs as job (job.company)}

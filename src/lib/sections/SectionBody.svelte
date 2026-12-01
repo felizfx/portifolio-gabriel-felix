@@ -1,23 +1,22 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { Card, Container } from '../design-system/index';
+	import { Container, Panel } from '../design-system/index';
 
 	/**
 	 * Coluna de texto de uma seção. No desktop ocupa a esquerda (a cena 3D fica à direita);
-	 * no celular fica abaixo da cena. `panel` põe o texto sobre uma superfície, para ler bem
-	 * por cima do cenário.
+	 * no celular fica abaixo da cena. `panel` põe o texto sobre uma faixa, para ler bem
+	 * por cima do cenário; `eyebrow` é o rótulo pequeno acima do título.
 	 */
-	let { panel = true, children }: { panel?: boolean; children: Snippet } = $props();
+	type Props = { panel?: boolean; eyebrow?: string; children: Snippet };
+	let { panel = true, eyebrow, children }: Props = $props();
 </script>
 
 <Container>
 	<div class="body">
 		{#if panel}
-			<Card>
-				<div class="stack">{@render children()}</div>
-			</Card>
+			<Panel {eyebrow}>{@render children()}</Panel>
 		{:else}
-			<div class="stack plain">{@render children()}</div>
+			<div class="plain">{@render children()}</div>
 		{/if}
 	</div>
 </Container>
@@ -26,18 +25,19 @@
 	.body {
 		margin-top: 30svh;
 	}
-	.stack {
+	.plain {
 		display: grid;
 		gap: var(--space-5);
 		justify-items: start;
-	}
-	.plain {
 		text-shadow: 0 2px 18px color-mix(in srgb, var(--color-red-900) 55%, transparent);
 	}
 	@media (min-width: 900px) {
 		.body {
 			margin-top: 0;
-			max-width: 38%;
+			max-width: 50%;
+		}
+		.plain {
+			max-width: 80%;
 		}
 	}
 </style>

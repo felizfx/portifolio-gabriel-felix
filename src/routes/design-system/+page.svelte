@@ -8,6 +8,7 @@
 		Icon,
 		IconLink,
 		Link,
+		Panel,
 		Tag,
 		Text,
 		Timeline,
@@ -130,7 +131,7 @@
 		</section>
 
 		<section aria-labelledby="ds-blocos">
-			<Heading level={2} size="lg" id="ds-blocos">Card e linha do tempo</Heading>
+			<Heading level={2} size="lg" id="ds-blocos">Card, painel e linha do tempo</Heading>
 			<div class="grid">
 				<Card>
 					<div class="stack">
@@ -138,6 +139,10 @@
 						<Text muted>Superfície para agrupar conteúdo sobre a cena 3D.</Text>
 					</div>
 				</Card>
+				<Panel eyebrow="01 · Rótulo">
+					<Heading level={3}>Panel</Heading>
+					<Text muted>Faixa de texto das seções: barra de destaque e fundo que se desfaz.</Text>
+				</Panel>
 				<Timeline>
 					<TimelineItem title="Empresa atual" subtitle="Cargo" period="2025 — hoje" current>
 						<Text muted>Descrição curta do que foi feito.</Text>
