@@ -45,8 +45,9 @@
 	@media (max-width: 899px) {
 		/* no celular o texto ocupa a largura toda: fundo uniforme, para ler bem */
 		.panel {
-			padding: var(--space-5);
-			background: color-mix(in srgb, var(--bg-deep) 84%, transparent);
+			gap: var(--space-4);
+			padding: var(--space-4) var(--space-5);
+			background: color-mix(in srgb, var(--bg-deep) 86%, transparent);
 		}
 	}
 </style>

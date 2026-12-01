@@ -98,7 +98,7 @@
 		opacity: 1;
 	}
 	.canvas.ready.dim {
-		opacity: 0.9;
+		opacity: 0.6;
 	}
 	.canvas.ready.fading {
 		opacity: 0;

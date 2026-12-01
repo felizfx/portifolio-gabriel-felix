@@ -23,10 +23,9 @@
 		scroll-margin-top: calc(-1 * var(--size-nav));
 	}
 	@media (max-width: 899px) {
-		/* em tela estreita o conteúdo começa do alto, em posição previsível, em vez de centralizado */
+		/* tela estreita: menos respiro, para o conteúdo caber inteiro na parte visível da tela */
 		section {
-			justify-content: flex-start;
-			padding-bottom: var(--space-12);
+			padding-block: calc(var(--size-nav) + var(--space-4)) var(--space-8);
 		}
 	}
 </style>

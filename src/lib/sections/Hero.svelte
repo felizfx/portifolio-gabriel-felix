@@ -85,6 +85,18 @@
 	.hint.hidden {
 		opacity: 0;
 	}
+	@media (max-width: 899px) {
+		.hint {
+			bottom: var(--space-3);
+		}
+		/* no celular o nome fica por cima da cena: um fundo suave garante a leitura */
+		.intro {
+			padding: var(--space-4);
+			margin-inline: calc(-1 * var(--space-4));
+			border-radius: var(--radius-md);
+			background: radial-gradient(closest-side, color-mix(in srgb, var(--bg-deep) 55%, transparent), transparent);
+		}
+	}
 	@media (prefers-reduced-motion: no-preference) {
 		.hint :global(svg) {
 			animation: nudge 1.6s var(--ease-out) infinite;

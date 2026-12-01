@@ -330,12 +330,12 @@
 	let framedWidth = 0;
 	let framedHeight = 0;
 
-	/** Enquadramento: o assunto fica à direita no desktop e no alto no celular; o texto ocupa o resto. */
+	/** Enquadramento: o assunto fica à direita no desktop; no celular fica no alto, atrás do texto centralizado. */
 	function layout(): void {
 		const { width, height } = size.current;
 		if (width === 0 || height === 0) return;
 		if (width >= DESKTOP_MIN_WIDTH) camera.setViewOffset(width, height, -0.2 * width, 0, width, height);
-		else camera.setViewOffset(width, height, 0, 0.26 * height, width, height);
+		else camera.setViewOffset(width, height, 0, 0.3 * height, width, height);
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
 		framedWidth = width;
@@ -349,7 +349,7 @@
 		// em tela estreita a câmera recua: o assunto precisa caber na largura e na faixa de cima da tela
 		const { width, height } = size.current;
 		const aspect = height > 0 ? width / height : 1;
-		const reach = width >= DESKTOP_MIN_WIDTH ? 1.2 : 1.25;
+		const reach = width >= DESKTOP_MIN_WIDTH ? 1.2 : 1.4;
 		if (aspect < reach) camera.position.sub(target).multiplyScalar(Math.min(3.2, reach / aspect)).add(target);
 		camera.lookAt(target);
 
