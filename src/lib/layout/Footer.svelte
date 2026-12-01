@@ -15,6 +15,7 @@
 
 <style>
 	footer {
+		scroll-snap-align: end;
 		position: relative;
 		z-index: 1;
 		padding-block: var(--space-6);

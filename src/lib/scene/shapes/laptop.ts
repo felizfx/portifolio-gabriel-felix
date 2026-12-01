@@ -1,19 +1,30 @@
-import type { Shape } from '../types';
-import { box, cylinder, PROP_UNIT } from './build';
-import { CREAM, CREAM_SHADE, RED_300, RED_400, RED_500, RED_700, RED_800, RED_900, WHITE } from './colors';
+import type { Shape, Voxel } from '../types';
+import { box, cylinder, PROP_UNIT, withFx } from './build';
+import { CREAM, CREAM_SHADE, RED_300, RED_400, RED_500, RED_700, RED_800, RED_900 } from './colors';
 
 const W = 32;
 const SCREEN_H = 20;
 
 /** Linhas de "código" no editor: [linha a partir do topo, recuo, [comprimento, cor][]]. */
 const CODE: [number, number, [number, string][]][] = [
-	[5, 3, [[4, RED_300], [6, CREAM], [3, RED_400]]],
-	[7, 5, [[7, CREAM], [2, RED_300], [5, CREAM_SHADE]]],
-	[9, 5, [[3, RED_400], [9, CREAM]]],
-	[11, 7, [[5, CREAM_SHADE], [4, RED_300]]],
-	[13, 5, [[2, RED_300], [6, CREAM], [4, RED_400]]],
-	[15, 3, [[5, CREAM]]]
+	[4, 3, [[5, RED_300], [7, CREAM], [3, RED_400]]],
+	[6, 5, [[6, CREAM], [2, RED_300], [6, CREAM_SHADE]]],
+	[8, 5, [[3, RED_400], [10, CREAM]]],
+	[10, 7, [[5, CREAM_SHADE], [4, RED_300], [4, CREAM]]],
+	[12, 7, [[8, CREAM], [3, RED_400]]],
+	[14, 5, [[2, RED_300], [7, CREAM], [4, RED_400]]],
+	[16, 3, [[4, CREAM], [2, RED_300]]]
 ];
+
+/** Cada "caractere" do código: posição na tela, cor e a ordem em que é digitado. */
+const GLYPHS = new Map<string, { color: string; order: number }>();
+for (const [line, indent, segments] of CODE) {
+	let cursor = indent;
+	for (const [length, color] of segments) {
+		for (let x = cursor; x < cursor + length; x++) GLYPHS.set(`${x},${line}`, { color, order: GLYPHS.size });
+		cursor += length + 1;
+	}
+}
 
 function screenColor(x: number, y: number): string {
 	const row = SCREEN_H - 1 - y; // 0 = topo
@@ -27,19 +38,20 @@ function screenColor(x: number, y: number): string {
 		return RED_800;
 	}
 	if (x <= 2) return RED_800; // margem dos números de linha
-	for (const [line, indent, segments] of CODE) {
-		if (row !== line) continue;
-		let cursor = indent;
-		for (const [length, color] of segments) {
-			if (x >= cursor && x < cursor + length) return color;
-			cursor += length + 1;
-		}
-	}
-	if (row === 15 && x === 9) return WHITE; // cursor piscando
-	return RED_900;
+	return GLYPHS.get(`${x},${row}`)?.color ?? RED_900;
 }
 
-/** Notebook com editor de código aberto, caneca e livros: seção "Sobre". */
+/** A tela: o código vai sendo digitado, caractere por caractere. */
+function screen(): Voxel[] {
+	return withFx(box(-16, 1, -10, W, SCREEN_H, 1, (x, y) => screenColor(x, y)), (voxel) => {
+		const x = voxel.x - 0.5 + 16;
+		const row = SCREEN_H - 1 - (voxel.y - 0.5 - 1);
+		const glyph = GLYPHS.get(`${x},${row}`);
+		return glyph ? { kind: 'type', order: glyph.order, total: GLYPHS.size, off: RED_900 } : undefined;
+	});
+}
+
+/** Notebook com código sendo digitado, caneca fumegando e livros: seção "Sobre". */
 export const laptop: Shape = {
 	id: 'laptop',
 	unit: PROP_UNIT,
@@ -51,11 +63,16 @@ export const laptop: Shape = {
 			return CREAM;
 		}),
 		// tela, com as costas da tampa atrás
-		...box(-16, 1, -10, W, SCREEN_H, 1, (x, y) => screenColor(x, y)),
+		...screen(),
 		...box(-16, 1, -11, W, SCREEN_H, 1, (x, y) => (Math.hypot(x - 15.5, y - 10) < 2.6 ? RED_500 : CREAM_SHADE)),
 		// caneca
 		...cylinder(25, 0, 3, 2, 6, (y) => (y === 5 ? CREAM : RED_400)),
 		...box(27, 2, 2, 2, 3, 1, (x, y) => (x === 0 && y === 1 ? null : RED_400)),
+		// vapor do café
+		...withFx(
+			[...box(24, 6, 2, 1, 1, 1, CREAM), ...box(25, 6, 3, 1, 1, 1, CREAM), ...box(24, 6, 3, 1, 1, 1, CREAM_SHADE), ...box(25, 6, 2, 1, 1, 1, CREAM)],
+			(_voxel, index) => ({ kind: 'steam', phase: index / 4 })
+		),
 		// pilha de livros
 		...box(-34, 0, 0, 12, 2, 8, (x) => (x > 9 ? CREAM : RED_500), true),
 		...box(-33, 2, 1, 12, 2, 8, (x) => (x > 9 ? CREAM_SHADE : CREAM), true),

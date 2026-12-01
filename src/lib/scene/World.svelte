@@ -27,12 +27,13 @@
 	import { motion } from '../state/motion.svelte';
 	import { scroll } from '../state/scroll.svelte';
 	import { BLINK_MS, blinkClosed, isDoubleBlink, lidCovers, nextBlinkDelay } from './blink';
+	import { fxState } from './fx';
 	import { gazeOffset, idleGaze } from './gaze';
 	import { morphSlot, type Pose } from './morph';
 	import type { SceneQuality } from './quality';
 	import { assembly, cameraPose, mascotPose, type CameraPose, type MascotPose } from './rig';
 	import { CREAM, RED_300, RED_500, RED_600, RED_700, RED_800, RED_900 } from './shapes/colors';
-	import { EYE_HALF_HEIGHT, inEyeOpening, SHAPES } from './shapes/index';
+	import { EYE_HALF_HEIGHT, irisVisibility, SHAPES } from './shapes/index';
 	import { fitShape, mulberry32, scatterSlots } from './slots';
 	import { MAT, STATIONS } from './stations';
 	import type { Slot } from './types';
@@ -107,7 +108,16 @@
 	const lidLine = new Color(RED_700);
 
 	// ---- objetos das estações: um único InstancedMesh, com uma faixa de cubos por estação ----
-	type PropRange = { station: number; start: number; home: Slot[]; loose: Slot[]; drawn: number };
+	type Detail = { index: number; off: Color | null };
+	type PropRange = {
+		station: number;
+		start: number;
+		home: Slot[];
+		loose: Slot[];
+		drawn: number;
+		/** cubos com animação própria (código digitado, luzes, vapor…) */
+		details: Detail[];
+	};
 	const ranges: PropRange[] = [];
 	let propCount = 0;
 	STATIONS.forEach((station, index) => {
@@ -129,7 +139,13 @@
 			z: slot.z * 0.7 + z,
 			scale: unit * 0.8
 		}));
-		ranges.push({ station: index, start: propCount, home, loose, drawn: -1 });
+		const details: Detail[] = [];
+		home.forEach((slot, i) => {
+			if (!slot.fx) return;
+			const off = 'off' in slot.fx ? new Color(slot.fx.off) : null;
+			details.push({ index: i, off });
+		});
+		ranges.push({ station: index, start: propCount, home, loose, drawn: -1, details });
 		propCount += home.length;
 	});
 	const propMesh = new InstancedMesh(cubeGeometry, cubeMaterial, propCount);
@@ -314,7 +330,7 @@
 	function layout(): void {
 		const { width, height } = size.current;
 		if (width === 0 || height === 0) return;
-		if (width >= DESKTOP_MIN_WIDTH) camera.setViewOffset(width, height, -0.23 * width, 0, width, height);
+		if (width >= DESKTOP_MIN_WIDTH) camera.setViewOffset(width, height, -0.2 * width, 0, width, height);
 		else camera.setViewOffset(width, height, 0, 0.2 * height, width, height);
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
@@ -384,8 +400,8 @@
 				if (IRIS_PARTS.has(slot.part)) {
 					pose.x += lookX;
 					pose.y += lookY;
-					// o que passar da abertura fica escondido atrás da pálpebra
-					if (!inEyeOpening(pose.x, pose.y)) pose.scale = 0;
+					// perto da pálpebra o cubo encolhe aos poucos até sumir atrás dela
+					pose.scale *= irisVisibility(pose.x, pose.y);
 				}
 				if (closed > 0 && slot.part !== 'frame' && lidCovers(slot.y, EYE_HALF_HEIGHT, closed)) {
 					const tint = Math.abs(slot.y) - seam < 0.6 ? lidLine : lid;
@@ -400,14 +416,42 @@
 		if (eyeMesh.instanceColor) eyeMesh.instanceColor.needsUpdate = true;
 	}
 
+	const cursorColor = new Color(0xffffff);
+
+	/** Anima os detalhes de um objeto já montado: código sendo digitado, luzes, vapor, bandeira… */
+	function writeDetails(range: PropRange, still: boolean): void {
+		for (const detail of range.details) {
+			const slot = range.home[detail.index];
+			const state = fxState(slot.fx!, clock, still);
+			const tint = state.light === 'cursor' ? cursorColor : state.light === 'off' ? detail.off : null;
+			pose.x = slot.x + state.dx * slot.scale;
+			pose.y = slot.y + state.dy * slot.scale;
+			pose.z = slot.z + state.dz * slot.scale;
+			pose.r = tint ? tint.r : slot.r;
+			pose.g = tint ? tint.g : slot.g;
+			pose.b = tint ? tint.b : slot.b;
+			pose.scale = slot.scale * state.scale;
+			pose.rotX = pose.rotY = 0;
+			writeInstance(propMesh, range.start + detail.index);
+		}
+	}
+
 	/** Desenha os objetos: montados perto da câmera, cubos soltos girando longe dela. */
 	function writeProps(animated: boolean): void {
 		let changed = false;
 		for (const range of ranges) {
 			const built = assembly(position, range.station);
 			const near = Math.abs(position - range.station) < 1.6;
-			// montado e parado, ou longe demais para se ver o giro: não precisa redesenhar
-			if (built === range.drawn && (built === 1 || !animated || !near)) continue;
+			if (built === 1 && range.drawn === 1) {
+				// montado: só os detalhes se mexem, e só quando dá para ver
+				if (animated && Math.abs(position - range.station) < 0.8 && range.details.length > 0) {
+					writeDetails(range, false);
+					changed = true;
+				}
+				continue;
+			}
+			// longe demais para se ver o giro dos cubos soltos: não precisa redesenhar
+			if (built === range.drawn && (!animated || !near)) continue;
 			range.drawn = built;
 			changed = true;
 			const drift = animated ? (1 - built) * clock : 0;
@@ -418,6 +462,7 @@
 				pose.y += Math.sin(drift * 0.8 + i) * 0.4 * (1 - built);
 				writeInstance(propMesh, range.start + i);
 			}
+			if (built === 1 && !animated) writeDetails(range, true);
 		}
 		if (changed) {
 			propMesh.instanceMatrix.needsUpdate = true;
@@ -458,6 +503,7 @@
 		}
 
 		// o olho voa com a câmera e fica sempre de frente para ela; ele "respira" de leve
+		mascot.visible = true;
 		mascotPose(position, mas);
 		const breathe = 1 + Math.sin(clock * 1.7) * 0.012;
 		mascot.position.set(mas.x, mas.y + Math.sin(clock * 1.2) * 0.35 * mas.scale, mas.z);
@@ -476,11 +522,11 @@
 				leanY = pointerY - projected.y;
 				const gaze = gazeOffset(leanX * 1.6, leanY * 1.6);
 				wantX = gaze.dx;
-				wantY = gaze.dy;
+				wantY = gaze.dy * 0.6; // menos para cima e para baixo: a abertura do olho é baixa
 			} else {
 				const gaze = idleGaze(now);
 				wantX = gaze.dx;
-				wantY = gaze.dy;
+				wantY = gaze.dy * 0.6;
 			}
 		}
 		// a íris vai até o alvo num movimento rápido, como um olho de verdade
@@ -505,11 +551,8 @@
 		placeCamera();
 		for (const range of ranges) range.drawn = -1;
 		writeProps(false);
-		mascotPose(position, mas);
-		mascot.position.set(mas.x, mas.y, mas.z);
-		mascot.scale.setScalar(mas.scale * eyeUnit);
-		mascot.quaternion.copy(camera.quaternion);
-		writeEye(1, 0, 0, 0);
+		// com as animações pausadas o olho sai de cena (parado, ele só fica encarando)
+		mascot.visible = false;
 		announce();
 		invalidate();
 	}
@@ -547,7 +590,7 @@
 		const onPointerMove = (event: PointerEvent) => {
 			// mesmas coordenadas da projeção da câmera, já descontando o enquadramento deslocado
 			const desktop = window.innerWidth >= DESKTOP_MIN_WIDTH;
-			pointerX = (event.clientX / window.innerWidth) * 2 - 1 - (desktop ? 0.46 : 0);
+			pointerX = (event.clientX / window.innerWidth) * 2 - 1 - (desktop ? 0.4 : 0);
 			pointerY = -((event.clientY / window.innerHeight) * 2 - 1) - (desktop ? 0 : 0.4);
 			lastPointerAt = performance.now();
 		};

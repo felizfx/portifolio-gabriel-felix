@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { EYE_CELLS, EYE_HALF_HEIGHT, inEyeOpening, SHAPES } from './index';
+import { EYE_CELLS, EYE_HALF_HEIGHT, irisVisibility, SHAPES } from './index';
 import { MAT } from '../stations';
 import type { ShapeId, Voxel } from '../types';
 
@@ -86,12 +86,18 @@ describe('olho', () => {
 		expect(new Set(byPart('pupil').map((v) => v.color))).toEqual(new Set(['#0d0a0a']));
 	});
 
-	test('sabe dizer o que está dentro da abertura (a íris some atrás da pálpebra ao olhar para o lado)', () => {
-		expect(inEyeOpening(0, 0)).toBe(true);
-		expect(inEyeOpening(0, EYE_HALF_HEIGHT - 0.5)).toBe(true);
-		expect(inEyeOpening(0, EYE_HALF_HEIGHT + 1)).toBe(false);
-		expect(inEyeOpening(11, 4)).toBe(false);
-		expect(inEyeOpening(14, 0)).toBe(false);
+	test('a íris some aos poucos atrás da pálpebra, sem aparecer e sumir de repente', () => {
+		expect(irisVisibility(0, 0)).toBe(1);
+		expect(irisVisibility(0, EYE_HALF_HEIGHT - 1.5)).toBe(1);
+		expect(irisVisibility(0, EYE_HALF_HEIGHT + 1)).toBe(0);
+		expect(irisVisibility(14, 0)).toBe(0);
+		let previous = 1;
+		for (let y = 0; y <= EYE_HALF_HEIGHT + 2; y += 0.1) {
+			const now = irisVisibility(0, y);
+			expect(now).toBeLessThanOrEqual(previous);
+			expect(previous - now).toBeLessThan(0.2); // sem saltos: nada de cubo piscando
+			previous = now;
+		}
 	});
 
 	test('o desenho 2D (usado sem WebGL) cobre as mesmas partes', () => {
@@ -119,6 +125,22 @@ describe.each(['laptop', 'stairs', 'stack', 'envelope'] as const)('objeto %s', (
 		expect(span(voxels.map((v) => v.z))).toBeGreaterThanOrEqual(6);
 		expect(new Set(voxels.map((v) => v.color)).size).toBeGreaterThanOrEqual(4);
 	});
+});
+
+test('os objetos têm detalhes animados', () => {
+	const kinds = (id: ShapeId) => new Set(SHAPES[id].voxels.map((v) => v.fx?.kind).filter(Boolean));
+	expect(kinds('laptop')).toEqual(new Set(['type', 'steam']));
+	expect(kinds('stairs')).toEqual(new Set(['wave']));
+	expect(kinds('stack')).toEqual(new Set(['blink', 'float']));
+	expect(kinds('envelope')).toEqual(new Set(['float']));
+});
+
+test('o código da tela é digitado em ordem, sem pular nem repetir posição', () => {
+	const orders = SHAPES.laptop.voxels.flatMap((v) => (v.fx?.kind === 'type' ? [v.fx.order] : []));
+	expect(orders.length).toBeGreaterThan(60);
+	expect([...orders].sort((a, b) => a - b)).toEqual(Array.from({ length: orders.length }, (_, i) => i));
+	const totals = new Set(SHAPES.laptop.voxels.flatMap((v) => (v.fx?.kind === 'type' ? [v.fx.total] : [])));
+	expect(totals).toEqual(new Set([orders.length]));
 });
 
 test('a escada tem dois degraus, o atual mais alto e à direita', () => {

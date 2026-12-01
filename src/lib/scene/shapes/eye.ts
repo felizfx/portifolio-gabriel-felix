@@ -31,8 +31,14 @@ function openHalf(x: number): number {
 }
 const inOpening = (x: number, y: number) => Math.abs(y) <= openHalf(x);
 
-/** O ponto (em células, pode ser fracionário) está dentro da abertura do olho? */
-export const inEyeOpening = (x: number, y: number): boolean => Math.abs(y) <= openHalf(x) - 0.4;
+/**
+ * Quanto de um cubo da íris aparece no ponto (x, y), de 0 a 1. Perto da pálpebra ele encolhe
+ * aos poucos até sumir atrás dela — sem isso os cubos da borda ficam aparecendo e sumindo.
+ */
+export function irisVisibility(x: number, y: number): number {
+	const inside = openHalf(x) - Math.abs(y) + 0.3;
+	return inside > 0 ? (inside < 1 ? inside : 1) : 0;
+}
 
 export type EyeCell = { x: number; y: number; color: string; part: VoxelPart };
 

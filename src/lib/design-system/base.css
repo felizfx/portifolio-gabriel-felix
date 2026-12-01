@@ -9,6 +9,19 @@ html {
 	-webkit-text-size-adjust: 100%;
 }
 
+/* As seções (design-system/Section) grudam na tela ao rolar. Em telas baixas ou no toque,
+   onde uma seção pode ser mais alta que a tela, o encaixe é só por proximidade. */
+@media (min-width: 900px) and (min-height: 640px) and (pointer: fine) {
+	html {
+		scroll-snap-type: y mandatory;
+	}
+}
+@media not ((min-width: 900px) and (min-height: 640px) and (pointer: fine)) {
+	html {
+		scroll-snap-type: y proximity;
+	}
+}
+
 @media (prefers-reduced-motion: no-preference) {
 	html {
 		scroll-behavior: smooth;

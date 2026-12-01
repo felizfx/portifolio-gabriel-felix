@@ -1,5 +1,5 @@
 import type { Shape } from '../types';
-import { box, PROP_UNIT, sprite } from './build';
+import { box, PROP_UNIT, sprite, withFx } from './build';
 import { CREAM, CREAM_SHADE, RED_300, RED_400, RED_500 } from './colors';
 
 const W = 26;
@@ -23,12 +23,23 @@ export const envelope: Shape = {
 	id: 'envelope',
 	unit: PROP_UNIT,
 	voxels: [
-		...box(10, 8, -4, W, H, 3, front, true),
-		// aba levantada, dando relevo
-		...box(11, 21, -1, W - 2, 3, 1, (x, y) => (Math.min(x, W - 3 - x) >= (2 - y) * 3 ? CREAM_SHADE : null)),
-		// aviãozinho de papel
-		...sprite(-40, 24, 2, ['......##', '...#####', '########', '..#####.', '....##..'], { '#': CREAM }, 2),
-		...sprite(-37, 23, 4, ['.####.'], { '#': CREAM_SHADE }, 4),
+		// o envelope flutua devagar
+		...withFx(
+			[
+				...box(10, 8, -4, W, H, 3, front, true),
+				// aba levantada, dando relevo
+				...box(11, 21, -1, W - 2, 3, 1, (x, y) => (Math.min(x, W - 3 - x) >= (2 - y) * 3 ? CREAM_SHADE : null))
+			],
+			() => ({ kind: 'float', phase: 0, amount: 0.7 })
+		),
+		// aviãozinho de papel, planando em outro ritmo
+		...withFx(
+			[
+				...sprite(-40, 24, 2, ['......##', '...#####', '########', '..#####.', '....##..'], { '#': CREAM }, 2),
+				...sprite(-37, 23, 4, ['.####.'], { '#': CREAM_SHADE }, 4)
+			],
+			() => ({ kind: 'float', phase: 0.35, amount: 1.6 })
+		),
 		// cartões na bancada
 		...box(-12, 0, 8, 8, 1, 5, (x, _y, z) => (z === 1 && x > 0 && x < 5 ? RED_400 : CREAM)),
 		...box(2, 0, 10, 8, 1, 5, (x, _y, z) => (z === 3 && x > 1 && x < 7 ? RED_300 : CREAM_SHADE))

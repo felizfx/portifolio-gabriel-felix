@@ -1,3 +1,4 @@
+import type { Fx } from '../fx';
 import type { Voxel } from '../types';
 
 /**
@@ -118,3 +119,11 @@ export function blob(
 
 /** Resolução dos objetos: cada voxel mede meio "cubo" do mundo. */
 export const PROP_UNIT = 0.5;
+
+/** Dá um efeito animado aos voxels para os quais `pick` devolver um. */
+export function withFx(voxels: Voxel[], pick: (voxel: Voxel, index: number) => Fx | undefined): Voxel[] {
+	return voxels.map((voxel, index) => {
+		const fx = pick(voxel, index);
+		return fx ? { ...voxel, fx } : voxel;
+	});
+}

@@ -1,5 +1,5 @@
 import type { Shape } from '../types';
-import { box, PROP_UNIT, sprite } from './build';
+import { box, PROP_UNIT, sprite, withFx } from './build';
 import { CREAM, CREAM_SHADE, RED_300, RED_400, RED_500, RED_600, RED_700 } from './colors';
 
 /** Face de bloco com fiadas, como tijolos, e a borda de cima mais clara. */
@@ -21,7 +21,10 @@ export const stairs: Shape = {
 		...box(0, 0, -6, 16, 12, 12, bricks(CREAM, CREAM_SHADE, CREAM, 12), true),
 		// bandeira no primeiro degrau
 		...box(-11, 6, -1, 1, 9, 1, CREAM),
-		...sprite(-10, 11, -1, ['ffff.', 'fffff', 'ffff.', 'ff...'], { f: RED_500 }),
+		...withFx(sprite(-10, 11, -1, ['ffff.', 'fffff', 'ffff.', 'ff...'], { f: RED_500 }), (voxel) => ({
+			kind: 'wave',
+			reach: voxel.x + 10.5 // distância até o mastro
+		})),
 		// pedras do caminho até a escada
 		...box(-24, 0, -2, 4, 1, 4, RED_600),
 		...box(-31, 0, 1, 4, 1, 4, RED_700),

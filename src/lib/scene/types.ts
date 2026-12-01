@@ -1,6 +1,8 @@
+import type { Fx } from './fx';
+
 export type VoxelPart = 'frame' | 'sclera' | 'iris' | 'pupil' | 'glint' | 'body';
 
-export type Voxel = { x: number; y: number; z: number; color: string; part: VoxelPart };
+export type Voxel = { x: number; y: number; z: number; color: string; part: VoxelPart; fx?: Fx };
 
 export type ShapeId = 'eye' | 'laptop' | 'stairs' | 'stack' | 'envelope';
 
@@ -17,4 +19,5 @@ export type Slot = {
 	b: number;
 	scale: number;
 	part: VoxelPart;
+	fx?: Fx;
 };

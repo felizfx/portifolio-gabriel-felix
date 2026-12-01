@@ -42,7 +42,7 @@ export const STATIONS: Station[] = [
 		center: at(1, -8),
 		camera: { x: -8, y: 24, z: 46 },
 		target: { x: 1, y: 5, z: 0 },
-		mascot: { x: 10, y: 13.5, z: -3 },
+		mascot: { x: 7, y: 14, z: -3 },
 		mascotScale: 0.4,
 		prop: 'laptop'
 	},

@@ -20,7 +20,9 @@ function hexToRgb(hex: string): [number, number, number] {
 
 function toSlot(voxel: Voxel, scale: number): Slot {
 	const [r, g, b] = hexToRgb(voxel.color);
-	return { x: voxel.x, y: voxel.y, z: voxel.z, r, g, b, scale, part: voxel.part };
+	const slot: Slot = { x: voxel.x, y: voxel.y, z: voxel.z, r, g, b, scale, part: voxel.part };
+	if (voxel.fx) slot.fx = voxel.fx;
+	return slot;
 }
 
 /**

@@ -21,33 +21,39 @@
 </header>
 
 <style>
+	/* três colunas: marca | seções (no centro exato da tela) | controle */
 	.bar {
 		position: fixed;
 		inset: 0 0 auto 0;
 		z-index: 50;
-		display: flex;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 		align-items: center;
-		gap: var(--space-3);
+		gap: var(--space-2);
 		height: var(--size-nav);
 		padding-inline: var(--space-4);
 		background: color-mix(in srgb, var(--bg-deep) 62%, transparent);
 		border-bottom: 1px solid var(--border);
 		backdrop-filter: blur(12px);
 	}
+	.bar > :global(:last-child) {
+		justify-self: end;
+	}
 	.brand {
-		display: grid;
-		place-items: center;
-		flex: none;
-		min-width: var(--size-touch);
-		min-height: var(--size-touch);
+		display: inline-flex;
+		align-items: center;
+		justify-self: start;
+		height: var(--size-touch);
+		padding-inline: var(--space-2);
 		font-family: var(--font-display);
 		font-size: var(--text-lg);
 		font-weight: 800;
+		line-height: 1;
 		text-decoration: none;
 	}
 	nav {
-		flex: 1;
 		min-width: 0;
+		max-width: 100%;
 		overflow-x: auto;
 		scrollbar-width: none;
 	}
@@ -56,19 +62,23 @@
 	}
 	ul {
 		display: flex;
+		align-items: center;
 		gap: var(--space-1);
 		width: max-content;
-		margin-inline: auto;
+	}
+	li {
+		display: flex;
 	}
 	nav a {
-		display: grid;
-		place-items: center;
-		min-height: var(--size-touch);
+		display: inline-flex;
+		align-items: center;
+		height: 36px;
 		padding-inline: var(--space-3);
 		border-radius: var(--radius-pill);
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 		font-weight: 600;
+		line-height: 1;
 		text-decoration: none;
 		transition:
 			color var(--duration-fast) var(--ease-out),
@@ -85,6 +95,12 @@
 	@media (min-width: 900px) {
 		.bar {
 			padding-inline: var(--space-8);
+		}
+	}
+	@media (pointer: coarse) {
+		/* no toque, a área clicável volta a ter 44px */
+		nav a {
+			height: var(--size-touch);
 		}
 	}
 </style>

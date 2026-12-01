@@ -46,6 +46,12 @@ describe('fitShape', () => {
 		expect([red.r, red.g, red.b]).toEqual([1, 0, 0]);
 	});
 
+	test('carrega o efeito animado do voxel', () => {
+		const fx = { kind: 'steam', phase: 0.5 } as const;
+		const [slot] = fitShape([{ ...v(0), fx }], 1);
+		expect(slot.fx).toEqual(fx);
+	});
+
 	test('forma vazia não lança: slots invisíveis na origem', () => {
 		const slots = fitShape([], 4);
 		expect(slots).toHaveLength(4);

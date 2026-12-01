@@ -18,5 +18,8 @@
 		min-height: 100svh;
 		padding-block: calc(var(--size-nav) + var(--space-8)) var(--space-16);
 		outline: none;
+		/* encaixa no topo da tela; a barra de navegação fica por cima do respiro da própria seção */
+		scroll-snap-align: start;
+		scroll-margin-top: calc(-1 * var(--size-nav));
 	}
 </style>
