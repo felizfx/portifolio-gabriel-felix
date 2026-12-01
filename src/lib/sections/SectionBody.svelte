@@ -5,14 +5,15 @@
 	/**
 	 * Coluna de texto de uma seção. No desktop ocupa a esquerda (a cena 3D fica à direita);
 	 * no celular fica abaixo da cena. `panel` põe o texto sobre uma faixa, para ler bem
-	 * por cima do cenário; `eyebrow` é o rótulo pequeno acima do título.
+	 * por cima do cenário; `eyebrow` é o rótulo pequeno acima do título; `wide` faz o texto
+	 * ocupar a largura toda (para quando não há nada da cena ao lado).
 	 */
-	type Props = { panel?: boolean; eyebrow?: string; children: Snippet };
-	let { panel = true, eyebrow, children }: Props = $props();
+	type Props = { panel?: boolean; eyebrow?: string; wide?: boolean; children: Snippet };
+	let { panel = true, eyebrow, wide = false, children }: Props = $props();
 </script>
 
 <Container>
-	<div class="body">
+	<div class="body" class:wide>
 		{#if panel}
 			<Panel {eyebrow}>{@render children()}</Panel>
 		{:else}
@@ -31,6 +32,9 @@
 		justify-items: start;
 		text-shadow: 0 2px 18px color-mix(in srgb, var(--color-red-900) 55%, transparent);
 	}
+	.body.wide {
+		margin-top: 0;
+	}
 	@media (min-width: 900px) {
 		.body {
 			margin-top: 0;
@@ -38,6 +42,10 @@
 		}
 		.plain {
 			max-width: 80%;
+		}
+		.body.wide,
+		.wide .plain {
+			max-width: none;
 		}
 	}
 </style>
