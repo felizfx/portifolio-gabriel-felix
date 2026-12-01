@@ -97,6 +97,12 @@
 			padding-inline: var(--space-8);
 		}
 	}
+	@media (max-width: 899px) {
+		/* tela estreita: as seções ocupam o meio e rolam para o lado se não couberem */
+		.bar {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+		}
+	}
 	@media (pointer: coarse) {
 		/* no toque, a área clicável volta a ter 44px */
 		nav a {
