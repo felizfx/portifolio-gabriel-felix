@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { SHAPES } from './index';
+import { EYE_CELLS, EYE_HALF_HEIGHT, inEyeOpening, SHAPES } from './index';
 import { MAT } from '../stations';
 import type { ShapeId, Voxel } from '../types';
 
@@ -8,22 +8,28 @@ const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / value
 const span = (values: number[]) => Math.max(...values) - Math.min(...values) + 1;
 
 describe.each(ids)('forma %s', (id) => {
-	const voxels = SHAPES[id].voxels;
+	const { voxels, unit } = SHAPES[id];
 
-	test('tem entre 100 e 700 voxels', () => {
-		expect(voxels.length).toBeGreaterThanOrEqual(100);
-		expect(voxels.length).toBeLessThanOrEqual(700);
+	test('tem detalhe suficiente sem pesar (entre 300 e 2600 voxels)', () => {
+		expect(voxels.length).toBeGreaterThanOrEqual(300);
+		expect(voxels.length).toBeLessThanOrEqual(2600);
 	});
 
 	test('não tem dois voxels na mesma posição', () => {
 		const keys = new Set(voxels.map((v) => `${v.x},${v.y},${v.z}`));
 		expect(keys.size).toBe(voxels.length);
 	});
+
+	test('usa voxels menores que 1 (mais resolução)', () => {
+		expect(unit).toBeGreaterThan(0);
+		expect(unit).toBeLessThan(1);
+	});
 });
 
 describe('olho', () => {
-	const voxels = SHAPES.eye.voxels;
+	const { voxels, unit } = SHAPES.eye;
 	const byPart = (part: Voxel['part']) => voxels.filter((v) => v.part === part);
+	const isIris = (v: Voxel) => ['iris', 'pupil', 'glint'].includes(v.part);
 
 	test('tem todas as partes', () => {
 		for (const part of ['frame', 'sclera', 'iris', 'pupil', 'glint'] as const) {
@@ -31,14 +37,35 @@ describe('olho', () => {
 		}
 	});
 
-	test('o brilho tem de 1 a 4 voxels', () => {
-		const glint = byPart('glint').filter((v) => v.z === Math.max(...voxels.map((w) => w.z)));
-		expect(glint.length).toBeGreaterThanOrEqual(1);
-		expect(glint.length).toBeLessThanOrEqual(4);
+	test('mantém o tamanho de antes: 21 unidades de largura, mais largo que alto', () => {
+		const width = span(voxels.map((v) => v.x)) * unit;
+		expect(width).toBeGreaterThan(20);
+		expect(width).toBeLessThan(22);
+		expect(span(voxels.map((v) => v.x))).toBeGreaterThan(span(voxels.map((v) => v.y)));
 	});
 
-	test('é mais largo que alto', () => {
-		expect(span(voxels.map((v) => v.x))).toBeGreaterThan(span(voxels.map((v) => v.y)));
+	test('está centrado', () => {
+		expect(Math.abs(mean(voxels.map((v) => v.x)))).toBeLessThan(0.6);
+		expect(Math.abs(mean(voxels.map((v) => v.y)))).toBeLessThan(0.6);
+	});
+
+	test('tem volume: a esclera é abaulada e fica recuada em relação às pálpebras', () => {
+		const frontZ = (x: number, y: number, part: Voxel['part']) =>
+			Math.max(...voxels.filter((v) => v.x === x && v.y === y && v.part === part).map((v) => v.z));
+		expect(frontZ(0, 3, 'sclera')).toBeGreaterThan(frontZ(-10, 0, 'sclera'));
+		expect(frontZ(0, EYE_HALF_HEIGHT + 1, 'frame')).toBeGreaterThanOrEqual(frontZ(0, EYE_HALF_HEIGHT, 'sclera'));
+		expect(span(voxels.map((v) => v.z))).toBeGreaterThanOrEqual(5);
+	});
+
+	test('a íris fica em relevo sobre a esclera, que continua por baixo dela', () => {
+		const under = voxels.filter((v) => v.x === 0 && v.y === 0 && v.part === 'sclera');
+		const over = voxels.filter((v) => v.x === 0 && v.y === 0 && isIris(v));
+		expect(under.length).toBeGreaterThan(0);
+		expect(Math.min(...over.map((v) => v.z))).toBeGreaterThan(Math.max(...under.map((v) => v.z)));
+	});
+
+	test('a íris vem primeiro na lista', () => {
+		expect(isIris(voxels[0])).toBe(true);
 	});
 
 	test('é simétrico no eixo vertical, fora o brilho', () => {
@@ -50,41 +77,30 @@ describe('olho', () => {
 		}
 	});
 
-	test('a esclera continua por baixo da íris, que fica em relevo na frente', () => {
-		const irisZ = new Set(voxels.filter((v) => ['iris', 'pupil', 'glint'].includes(v.part)).map((v) => v.z));
-		expect(irisZ.size).toBe(1);
-		const [raised] = [...irisZ];
-		const others = voxels.filter((v) => !['iris', 'pupil', 'glint'].includes(v.part));
-		expect(Math.max(...others.map((v) => v.z))).toBeLessThan(raised);
-		// sob o centro da íris há esclera nas duas camadas: mover a íris não abre buraco
-		expect(others.filter((v) => v.x === 0 && v.y === 0 && v.part === 'sclera')).toHaveLength(2);
+	test('tem sombreamento: mais de um tom na moldura, na esclera e na íris', () => {
+		const tones = (part: Voxel['part']) => new Set(byPart(part).map((v) => v.color)).size;
+		expect(tones('frame')).toBeGreaterThanOrEqual(3);
+		expect(tones('sclera')).toBeGreaterThanOrEqual(2);
+		expect(tones('iris')).toBeGreaterThanOrEqual(3);
+		expect(new Set(byPart('frame').map((v) => v.color)).has('#992e2e')).toBe(true);
+		expect(new Set(byPart('pupil').map((v) => v.color))).toEqual(new Set(['#0d0a0a']));
 	});
 
-	test('a íris vem primeiro na lista, depois a face da frente (prioridade no corte de cubos)', () => {
-		expect(['iris', 'pupil', 'glint']).toContain(voxels[0].part);
-		const firstBack = voxels.findIndex((v) => v.z < 0);
-		const lastFront = voxels.findLastIndex((v) => v.z > 0);
-		expect(firstBack).toBeGreaterThan(lastFront);
+	test('sabe dizer o que está dentro da abertura (a íris some atrás da pálpebra ao olhar para o lado)', () => {
+		expect(inEyeOpening(0, 0)).toBe(true);
+		expect(inEyeOpening(0, EYE_HALF_HEIGHT - 0.5)).toBe(true);
+		expect(inEyeOpening(0, EYE_HALF_HEIGHT + 1)).toBe(false);
+		expect(inEyeOpening(11, 4)).toBe(false);
+		expect(inEyeOpening(14, 0)).toBe(false);
 	});
 
-	test('usa as cores do design', () => {
-		const color = (part: Voxel['part']) => new Set(byPart(part).map((v) => v.color));
-		expect(color('frame')).toEqual(new Set(['#992e2e']));
-		expect(color('sclera')).toEqual(new Set(['#fbeee0']));
-		expect(color('iris')).toEqual(new Set(['#661e1e']));
-		expect(color('pupil')).toEqual(new Set(['#0d0a0a']));
-		expect(color('glint')).toEqual(new Set(['#ffffff']));
+	test('o desenho 2D (usado sem WebGL) cobre as mesmas partes', () => {
+		expect(new Set(EYE_CELLS.map((c) => c.part))).toEqual(new Set(['frame', 'sclera', 'iris', 'pupil', 'glint']));
 	});
-});
-
-test('o olho está centrado na origem', () => {
-	const voxels = SHAPES.eye.voxels;
-	expect(Math.abs(mean(voxels.map((v) => v.x)))).toBeLessThan(0.6);
-	expect(Math.abs(mean(voxels.map((v) => v.y)))).toBeLessThan(0.6);
 });
 
 describe.each(['laptop', 'stairs', 'stack', 'envelope'] as const)('objeto %s', (id) => {
-	const voxels = SHAPES[id].voxels;
+	const { voxels, unit } = SHAPES[id];
 
 	test('é todo feito de "body"', () => {
 		expect(voxels.every((v) => v.part === 'body')).toBe(true);
@@ -95,18 +111,19 @@ describe.each(['laptop', 'stairs', 'stack', 'envelope'] as const)('objeto %s', (
 	});
 
 	test('cabe em cima do tapete da estação', () => {
-		expect(Math.max(...voxels.map((v) => Math.abs(v.x)))).toBeLessThanOrEqual(MAT.width / 2 - 1);
-		expect(Math.max(...voxels.map((v) => Math.abs(v.z)))).toBeLessThanOrEqual(MAT.depth / 2 - 1);
+		expect(Math.max(...voxels.map((v) => Math.abs(v.x))) * unit).toBeLessThanOrEqual(MAT.width / 2 - 1);
+		expect(Math.max(...voxels.map((v) => Math.abs(v.z))) * unit).toBeLessThanOrEqual(MAT.depth / 2 - 1);
 	});
-});
 
-test('o notebook mostra </> na tela', () => {
-	const screen = SHAPES.laptop.voxels.filter((v) => v.y > 2);
-	expect(new Set(screen.map((v) => v.color)).size).toBeGreaterThanOrEqual(3);
+	test('tem profundidade e variedade de tons', () => {
+		expect(span(voxels.map((v) => v.z))).toBeGreaterThanOrEqual(6);
+		expect(new Set(voxels.map((v) => v.color)).size).toBeGreaterThanOrEqual(4);
+	});
 });
 
 test('a escada tem dois degraus, o atual mais alto e à direita', () => {
 	const voxels = SHAPES.stairs.voxels;
-	const top = (side: (x: number) => boolean) => Math.max(...voxels.filter((v) => side(v.x) && Math.abs(v.z) > 2).map((v) => v.y));
+	const top = (side: (x: number) => boolean) =>
+		Math.max(...voxels.filter((v) => side(v.x) && Math.abs(v.x) < 14 && Math.abs(v.z) > 4 && Math.abs(v.z) < 6).map((v) => v.y));
 	expect(top((x) => x > 0)).toBeGreaterThan(top((x) => x < 0));
 });

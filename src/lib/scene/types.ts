@@ -4,7 +4,8 @@ export type Voxel = { x: number; y: number; z: number; color: string; part: Voxe
 
 export type ShapeId = 'eye' | 'laptop' | 'stairs' | 'stack' | 'envelope';
 
-export type Shape = { id: ShapeId; voxels: Voxel[] };
+/** `unit` é o tamanho, no mundo, de um voxel desta forma (menor = mais resolução). */
+export type Shape = { id: ShapeId; unit: number; voxels: Voxel[] };
 
 /** Um cubo dentro de uma forma, já pronto para o renderizador (cor em 0..1). */
 export type Slot = {

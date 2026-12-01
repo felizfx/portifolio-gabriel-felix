@@ -20,11 +20,12 @@ test('o olho nunca fica dentro do objeto da estação', () => {
 		if (!station.prop) continue;
 		const halfW = (21 * station.mascotScale) / 2;
 		const halfH = (13 * station.mascotScale) / 2;
-		const hit = SHAPES[station.prop].voxels.some(
+		const { voxels, unit } = SHAPES[station.prop];
+		const hit = voxels.some(
 			(v) =>
-				Math.abs(v.x - station.mascot.x) < halfW &&
-				Math.abs(v.y - station.mascot.y) < halfH &&
-				Math.abs(v.z - station.mascot.z) < 1.5
+				Math.abs(v.x * unit - station.mascot.x) < halfW &&
+				Math.abs(v.y * unit - station.mascot.y) < halfH &&
+				Math.abs(v.z * unit - station.mascot.z) < 2.5
 		);
 		expect(hit, station.prop).toBe(false);
 	}

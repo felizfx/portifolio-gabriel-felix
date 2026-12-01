@@ -17,9 +17,15 @@ describe('cameraPose', () => {
 		expect(pose.ty).toBeCloseTo(s.center.y + s.target.y, 6);
 	});
 
-	test('fica parada um tempo em cada estação antes de partir (texto legível)', () => {
-		expect(cameraPose(0.1, cam())).toEqual(cameraPose(0, cam()));
-		expect(cameraPose(0.9, cam())).toEqual(cameraPose(1, cam()));
+	test('acompanha a rolagem o tempo todo, sem trechos parados nem arrancadas', () => {
+		const steps: number[] = [];
+		for (let i = 0; i < last * 10; i++) {
+			steps.push(cameraPose((i + 1) / 10, cam()).x - cameraPose(i / 10, cam()).x);
+		}
+		expect(Math.min(...steps)).toBeGreaterThan(0);
+		// a saída do topo e a chegada no fim são mais suaves; no meio a velocidade é parelha
+		const cruise = steps.slice(3, -3);
+		expect(Math.max(...cruise) / Math.min(...cruise)).toBeLessThan(2);
 	});
 
 	test('no meio do caminho está entre as duas estações e voa mais alto', () => {

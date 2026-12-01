@@ -1,5 +1,5 @@
 /** Quanto a íris pode se deslocar do centro, em voxels. */
-export const GAZE_MAX = 1.5;
+export const GAZE_MAX = 2.2;
 
 export type Gaze = { dx: number; dy: number };
 

@@ -4,49 +4,61 @@ import { STATIONS } from './stations';
 export type CameraPose = { x: number; y: number; z: number; tx: number; ty: number; tz: number };
 export type MascotPose = { x: number; y: number; z: number; scale: number };
 
-/** Fração do trecho em que a câmera fica parada em cada ponta, para o texto ser lido. */
-const DWELL = 0.15;
-const CAMERA_ARC = 5;
+const CAMERA_ARC = 3;
 const MASCOT_ARC = 3;
 
 const clamp01 = (value: number) => (value > 0 ? (value < 1 ? value : 1) : 0);
 const smooth = (value: number) => value * value * (3 - 2 * value);
-const mix = (from: number, to: number, e: number) => from * (1 - e) + to * e;
+const mix = (from: number, to: number, t: number) => from * (1 - t) + to * t;
+
+/** Curva de Catmull-Rom: passa por p1 (t=0) e p2 (t=1), usando p0 e p3 para suavizar a chegada e a saída. */
+function spline(p0: number, p1: number, p2: number, p3: number, t: number): number {
+	const t2 = t * t;
+	const t3 = t2 * t;
+	return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3);
+}
 
 /**
  * Converte a posição contínua da rolagem (1.5 = meio do caminho entre as estações 1 e 2)
- * em: estação de partida, estação de chegada e o quanto do voo já aconteceu.
+ * em: estação de partida e fração do trecho já percorrida. O movimento é proporcional à
+ * rolagem o tempo todo — sem paradas nem arrancadas.
  */
-function leg(position: number): { from: number; to: number; e: number } {
+function leg(position: number): { from: number; t: number } {
 	const last = STATIONS.length - 1;
 	const safe = Number.isFinite(position) ? Math.min(last, Math.max(0, position)) : 0;
 	const from = Math.min(last - 1, Math.floor(safe));
-	const t = safe - from;
-	return { from, to: from + 1, e: smooth(clamp01((t - DWELL) / (1 - 2 * DWELL))) };
+	return { from, t: safe - from };
+}
+
+type Axis = 'x' | 'y' | 'z';
+const station = (index: number) => STATIONS[Math.min(STATIONS.length - 1, Math.max(0, index))];
+
+/** Valor de um ponto (câmera ou alvo) ao longo da curva que liga as estações. */
+function along(from: number, t: number, part: 'camera' | 'target', axis: Axis): number {
+	const at = (index: number) => station(index).center[axis] + station(index)[part][axis];
+	return spline(at(from - 1), at(from), at(from + 1), at(from + 2), t);
 }
 
 export function cameraPose(position: number, out: CameraPose): CameraPose {
-	const { from, to, e } = leg(position);
-	const a = STATIONS[from];
-	const b = STATIONS[to];
-	out.x = mix(a.center.x + a.camera.x, b.center.x + b.camera.x, e);
-	out.y = mix(a.center.y + a.camera.y, b.center.y + b.camera.y, e) + CAMERA_ARC * 4 * e * (1 - e);
-	out.z = mix(a.center.z + a.camera.z, b.center.z + b.camera.z, e);
-	out.tx = mix(a.center.x + a.target.x, b.center.x + b.target.x, e);
-	out.ty = mix(a.center.y + a.target.y, b.center.y + b.target.y, e);
-	out.tz = mix(a.center.z + a.target.z, b.center.z + b.target.z, e);
+	const { from, t } = leg(position);
+	out.x = along(from, t, 'camera', 'x');
+	out.y = along(from, t, 'camera', 'y') + CAMERA_ARC * 4 * t * (1 - t);
+	out.z = along(from, t, 'camera', 'z');
+	out.tx = along(from, t, 'target', 'x');
+	out.ty = along(from, t, 'target', 'y');
+	out.tz = along(from, t, 'target', 'z');
 	return out;
 }
 
 /** O olho voa em arco de uma estação para a outra, mudando de tamanho no caminho. */
 export function mascotPose(position: number, out: MascotPose): MascotPose {
-	const { from, to, e } = leg(position);
+	const { from, t } = leg(position);
 	const a = STATIONS[from];
-	const b = STATIONS[to];
-	out.x = mix(a.center.x + a.mascot.x, b.center.x + b.mascot.x, e);
-	out.y = mix(a.center.y + a.mascot.y, b.center.y + b.mascot.y, e) + MASCOT_ARC * 4 * e * (1 - e);
-	out.z = mix(a.center.z + a.mascot.z, b.center.z + b.mascot.z, e);
-	out.scale = mix(a.mascotScale, b.mascotScale, e);
+	const b = STATIONS[from + 1];
+	out.x = mix(a.center.x + a.mascot.x, b.center.x + b.mascot.x, t);
+	out.y = mix(a.center.y + a.mascot.y, b.center.y + b.mascot.y, t) + MASCOT_ARC * 4 * t * (1 - t);
+	out.z = mix(a.center.z + a.mascot.z, b.center.z + b.mascot.z, t);
+	out.scale = mix(a.mascotScale, b.mascotScale, smooth(t));
 	return out;
 }
 

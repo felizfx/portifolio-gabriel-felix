@@ -85,3 +85,36 @@ export function cylinder(
 	}
 	return voxels;
 }
+
+/**
+ * Massa arredondada feita da união de esferas (nuvem), só a casca.
+ * `balls` são [x, y, z, raio] relativos a (x0, y0, z0); `floor` achata a parte de baixo.
+ */
+export function blob(
+	x0: number,
+	y0: number,
+	z0: number,
+	balls: [number, number, number, number][],
+	floor: number,
+	color: (y: number) => string
+): Voxel[] {
+	const inside = (x: number, y: number, z: number) =>
+		y >= floor && balls.some(([bx, by, bz, r]) => (x - bx) ** 2 + (y - by) ** 2 + (z - bz) ** 2 <= r * r);
+	const reach = Math.ceil(Math.max(...balls.map(([bx, by, bz, r]) => Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz)) + r)));
+	const voxels: Voxel[] = [];
+	for (let x = -reach; x <= reach; x++) {
+		for (let y = -reach; y <= reach; y++) {
+			for (let z = -reach; z <= reach; z++) {
+				if (!inside(x, y, z)) continue;
+				const surface =
+					!inside(x + 1, y, z) || !inside(x - 1, y, z) || !inside(x, y + 1, z) ||
+					!inside(x, y - 1, z) || !inside(x, y, z + 1) || !inside(x, y, z - 1);
+				if (surface) voxels.push(cell(x0 + x, y0 + y, z0 + z, color(y)));
+			}
+		}
+	}
+	return voxels;
+}
+
+/** Resolução dos objetos: cada voxel mede meio "cubo" do mundo. */
+export const PROP_UNIT = 0.5;

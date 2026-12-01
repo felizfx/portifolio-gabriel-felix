@@ -1,31 +1,38 @@
 <script lang="ts">
 	import { T, useTask, useThrelte } from '@threlte/core';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import {
 		BoxGeometry,
 		BufferGeometry,
 		Color,
+		DirectionalLight,
 		EdgesGeometry,
 		Float32BufferAttribute,
+		Fog,
 		Group,
 		InstancedMesh,
 		LineBasicMaterial,
 		LineSegments,
 		Mesh,
+		MeshBasicMaterial,
 		MeshStandardMaterial,
 		Object3D,
 		PerspectiveCamera,
+		PlaneGeometry,
+		PointLight,
 		SRGBColorSpace,
 		Vector3
 	} from 'three';
+	import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 	import { motion } from '../state/motion.svelte';
 	import { scroll } from '../state/scroll.svelte';
 	import { BLINK_MS, blinkClosed, isDoubleBlink, lidCovers, nextBlinkDelay } from './blink';
 	import { gazeOffset, idleGaze } from './gaze';
 	import { morphSlot, type Pose } from './morph';
+	import type { SceneQuality } from './quality';
 	import { assembly, cameraPose, mascotPose, type CameraPose, type MascotPose } from './rig';
-	import { RED_300, RED_500, RED_700, RED_900 } from './shapes/colors';
-	import { EYE_HALF_HEIGHT, SHAPES } from './shapes/index';
+	import { CREAM, RED_300, RED_500, RED_600, RED_700, RED_800, RED_900 } from './shapes/colors';
+	import { EYE_HALF_HEIGHT, inEyeOpening, SHAPES } from './shapes/index';
 	import { fitShape, mulberry32, scatterSlots } from './slots';
 	import { MAT, STATIONS } from './stations';
 	import type { Slot } from './types';
@@ -36,46 +43,68 @@
 	 * (rig, morph, blink, gaze); aqui só ligamos isso ao three.js.
 	 */
 	type Props = {
+		quality: SceneQuality;
 		/** estação mostrada quando as animações estão pausadas */
 		staticIndex: number;
 		onready?: () => void;
 		onlost?: () => void;
 	};
-	let { staticIndex, onready, onlost }: Props = $props();
+	let { quality: qualityProp, staticIndex, onready, onlost }: Props = $props();
+	// o nível de detalhe define geometrias e buffers: vale o valor da montagem
+	const quality = untrack(() => qualityProp);
 
 	const CAMERA_FOV = 32;
-	const CUBE_SIZE = 0.9;
 	const DESKTOP_MIN_WIDTH = 900;
 	const INTRO_MS = 1600;
 	const POINTER_IDLE_MS = 4000;
 	const DOUBLE_BLINK_GAP_MS = 120;
-	const LOOSE_RADIUS = 12;
+	const LOOSE_RADIUS = 13;
 	const IRIS_PARTS = new Set(['iris', 'pupil', 'glint']);
+	/** Cor do céu/névoa: vermelho no início, escurecendo ao longo da primeira viagem. */
+	const SKY_START = new Color(RED_500);
+	const SKY_END = new Color('#2b0d0e');
+	const GROUND_Y = -MAT.height;
 
-	const { renderer, size, invalidate } = useThrelte();
+	const { renderer, scene, size, invalidate } = useThrelte();
+
+	const disposables: { dispose(): void }[] = [];
+	const keep = <T extends { dispose(): void }>(item: T): T => {
+		disposables.push(item);
+		return item;
+	};
 
 	const scratchColor = new Color();
+	const noise = mulberry32(99);
+	/** Converte para o espaço de cor do renderizador e varia de leve o tom de cada cubo (cara de feito à mão). */
 	const toLinear = (slot: Slot): Slot => {
+		const shade = 0.94 + noise() * 0.1;
 		scratchColor.setRGB(slot.r, slot.g, slot.b, SRGBColorSpace);
-		return { ...slot, r: scratchColor.r, g: scratchColor.g, b: scratchColor.b };
+		return { ...slot, r: scratchColor.r * shade, g: scratchColor.g * shade, b: scratchColor.b * shade };
 	};
 	const toSlots = (id: keyof typeof SHAPES) =>
 		fitShape(SHAPES[id].voxels, SHAPES[id].voxels.length).map(toLinear);
 
-	const cubeGeometry = new BoxGeometry(CUBE_SIZE, CUBE_SIZE, CUBE_SIZE);
-	const cubeMaterial = new MeshStandardMaterial({ roughness: 0.55, metalness: 0 });
+	// cubo de lado 1; cada instância é escalada para o tamanho do seu voxel
+	const cubeGeometry = keep(
+		quality.bevel ? new RoundedBoxGeometry(0.94, 0.94, 0.94, 1, 0.09) : new BoxGeometry(0.92, 0.92, 0.92)
+	);
+	const cubeMaterial = keep(new MeshStandardMaterial({ roughness: 0.62, metalness: 0.02 }));
 	const dummy = new Object3D();
 	const pose: Pose = { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, scale: 0, rotX: 0, rotY: 0 };
 
 	// ---- o olho ----
+	const eyeUnit = SHAPES.eye.unit;
 	const eyeSlots = toSlots('eye');
 	const eyeCount = eyeSlots.length;
-	const eyeScatter = scatterSlots(eyeCount, 14, mulberry32(7)).map(toLinear);
+	const eyeScatter = scatterSlots(eyeCount, 22, mulberry32(7)).map(toLinear);
 	const eyeMesh = new InstancedMesh(cubeGeometry, cubeMaterial, eyeCount);
 	eyeMesh.frustumCulled = false;
+	eyeMesh.castShadow = quality.shadows;
+	eyeMesh.receiveShadow = quality.shadows;
 	const mascot = new Group();
 	mascot.add(eyeMesh);
 	const lid = new Color(RED_500);
+	const lidLine = new Color(RED_700);
 
 	// ---- objetos das estações: um único InstancedMesh, com uma faixa de cubos por estação ----
 	type PropRange = { station: number; start: number; home: Slot[]; loose: Slot[]; drawn: number };
@@ -84,51 +113,180 @@
 	STATIONS.forEach((station, index) => {
 		if (!station.prop) return;
 		const { x, y, z } = station.center;
-		const home = toSlots(station.prop).map((slot) => ({ ...slot, x: slot.x + x, y: slot.y + y, z: slot.z + z }));
-		// soltos, os cubos flutuam em volta da estação, acima do tapete, e ficam menores
+		const unit = SHAPES[station.prop].unit;
+		const home = toSlots(station.prop).map((slot) => ({
+			...slot,
+			x: slot.x * unit + x,
+			y: slot.y * unit + y,
+			z: slot.z * unit + z,
+			scale: unit
+		}));
+		// soltos, os cubos flutuam em volta da estação, acima da bancada
 		const loose = scatterSlots(home.length, LOOSE_RADIUS, mulberry32(31 + index)).map((slot, i) => ({
 			...home[i],
 			x: slot.x + x,
-			y: Math.abs(slot.y) + 2 + y,
-			z: slot.z + z,
-			scale: 0.6
+			y: Math.abs(slot.y) + 2.5 + y,
+			z: slot.z * 0.7 + z,
+			scale: unit * 0.8
 		}));
 		ranges.push({ station: index, start: propCount, home, loose, drawn: -1 });
 		propCount += home.length;
 	});
 	const propMesh = new InstancedMesh(cubeGeometry, cubeMaterial, propCount);
 	propMesh.frustumCulled = false;
+	propMesh.castShadow = quality.shadows;
+	propMesh.receiveShadow = quality.shadows;
 
-	// ---- tapetes ----
 	const world = new Group();
 	world.add(propMesh);
-	const disposables: { dispose(): void }[] = [cubeGeometry, cubeMaterial];
+
+	// ---- chão contínuo, com grade que some na névoa ----
 	{
-		const matGeometry = new BoxGeometry(MAT.width, MAT.height, MAT.depth);
-		const matMaterial = new MeshStandardMaterial({ color: new Color(RED_900), roughness: 0.9 });
-		const edgeGeometry = new EdgesGeometry(matGeometry);
-		const edgeMaterial = new LineBasicMaterial({ color: new Color(RED_300), transparent: true, opacity: 0.55 });
-		const gridMaterial = new LineBasicMaterial({ color: new Color(RED_700), transparent: true, opacity: 0.7 });
+		const length = (STATIONS.length - 1) * 64;
+		const ground = new Mesh(
+			keep(new PlaneGeometry(length + 900, 700)),
+			keep(new MeshStandardMaterial({ color: new Color('#1d0909'), roughness: 1 }))
+		);
+		ground.rotation.x = -Math.PI / 2;
+		ground.position.set(length / 2, GROUND_Y, -120);
+		ground.receiveShadow = quality.shadows;
+		world.add(ground);
+
 		const points: number[] = [];
-		const halfW = MAT.width / 2;
-		const halfD = MAT.depth / 2;
-		for (let gx = -halfW + 4; gx < halfW; gx += 4) points.push(gx, 0, -halfD, gx, 0, halfD);
-		for (let gz = -halfD + 3; gz < halfD; gz += 4) points.push(-halfW, 0, gz, halfW, 0, gz);
-		const gridGeometry = new BufferGeometry();
+		for (let gx = -240; gx <= length + 240; gx += 8) points.push(gx, 0, -330, gx, 0, 110);
+		for (let gz = -330; gz <= 110; gz += 8) points.push(-240, 0, gz, length + 240, 0, gz);
+		const gridGeometry = keep(new BufferGeometry());
 		gridGeometry.setAttribute('position', new Float32BufferAttribute(points, 3));
-		disposables.push(matGeometry, matMaterial, edgeGeometry, edgeMaterial, gridMaterial, gridGeometry);
+		const grid = new LineSegments(
+			gridGeometry,
+			keep(new LineBasicMaterial({ color: new Color(RED_600), transparent: true, opacity: 0.32 }))
+		);
+		grid.position.y = GROUND_Y + 0.03;
+		world.add(grid);
+	}
+
+	// ---- bancadas ----
+	{
+		const matGeometry = keep(
+			quality.bevel
+				? new RoundedBoxGeometry(MAT.width, MAT.height, MAT.depth, 2, 0.25)
+				: new BoxGeometry(MAT.width, MAT.height, MAT.depth)
+		);
+		const matMaterial = keep(new MeshStandardMaterial({ color: new Color('#3a1214'), roughness: 0.85 }));
+		const edgeGeometry = keep(new EdgesGeometry(new BoxGeometry(MAT.width - 1.5, 0.01, MAT.depth - 1.5)));
+		const edgeMaterial = keep(new LineBasicMaterial({ color: new Color(RED_300), transparent: true, opacity: 0.55 }));
+		const lineMaterial = keep(new LineBasicMaterial({ color: new Color(RED_500), transparent: true, opacity: 0.4 }));
+		const points: number[] = [];
+		const halfW = MAT.width / 2 - 0.75;
+		const halfD = MAT.depth / 2 - 0.75;
+		for (let gx = -halfW + 2; gx < halfW; gx += 2) points.push(gx, 0, -halfD, gx, 0, halfD);
+		for (let gz = -halfD + 2; gz < halfD; gz += 2) points.push(-halfW, 0, gz, halfW, 0, gz);
+		const lineGeometry = keep(new BufferGeometry());
+		lineGeometry.setAttribute('position', new Float32BufferAttribute(points, 3));
 
 		for (const station of STATIONS) {
 			const mat = new Group();
 			mat.position.set(station.center.x, station.center.y - MAT.height / 2, station.center.z);
-			const grid = new LineSegments(gridGeometry, gridMaterial);
-			grid.position.y = MAT.height / 2 + 0.02;
-			mat.add(new Mesh(matGeometry, matMaterial), new LineSegments(edgeGeometry, edgeMaterial), grid);
+			const slab = new Mesh(matGeometry, matMaterial);
+			slab.receiveShadow = quality.shadows;
+			const edge = new LineSegments(edgeGeometry, edgeMaterial);
+			const lines = new LineSegments(lineGeometry, lineMaterial);
+			edge.position.y = lines.position.y = MAT.height / 2 + 0.03;
+			mat.add(slab, edge, lines);
 			world.add(mat);
 		}
 	}
 
-	const camera = new PerspectiveCamera(CAMERA_FOV, 1, 1, 400);
+	// ---- cenário: prédios ao longe, blocos flutuando e a trilha entre as bancadas ----
+	{
+		const random = mulberry32(2026);
+		type Block = { x: number; y: number; z: number; w: number; h: number; d: number; color: string };
+		const blocks: Block[] = [];
+		const length = (STATIONS.length - 1) * 64;
+
+		// skyline: três fileiras, mais altas e escuras quanto mais longe
+		for (let row = 0; row < 3; row++) {
+			const z = -88 - row * 46;
+			for (let x = -150; x < length + 150; x += 9 + random() * 9) {
+				const w = 5 + random() * 8;
+				const h = (8 + random() * 26) * (1 + row * 0.6);
+				blocks.push({ x, y: GROUND_Y + h / 2, z: z - random() * 22, w, h, d: 5 + random() * 8, color: row === 0 ? RED_700 : RED_800 });
+				// alguns prédios têm um bloco menor no topo
+				if (random() > 0.6) blocks.push({ x: x + 1, y: GROUND_Y + h + 2, z, w: w * 0.5, h: 4, d: 3, color: RED_600 });
+			}
+		}
+		// blocos grandes flutuando entre o skyline e as bancadas
+		for (let i = 0; i < 26; i++) {
+			const s = 1.5 + random() * 4;
+			blocks.push({ x: -60 + random() * (length + 120), y: 12 + random() * 38, z: -30 - random() * 55, w: s, h: s, d: s, color: random() > 0.5 ? RED_600 : RED_300 });
+		}
+		// trilha: pedras entre uma bancada e a próxima
+		for (let i = 0; i < STATIONS.length - 1; i++) {
+			const a = STATIONS[i].center;
+			const b = STATIONS[i + 1].center;
+			for (let t = 0.44; t < 0.57; t += 0.045) {
+				blocks.push({ x: a.x + (b.x - a.x) * t, y: GROUND_Y + 0.15, z: a.z + (b.z - a.z) * t, w: 1.6, h: 0.3, d: 1.6, color: RED_300 });
+			}
+		}
+
+		const decor = new InstancedMesh(keep(new BoxGeometry(1, 1, 1)), keep(new MeshStandardMaterial({ roughness: 0.9 })), blocks.length);
+		blocks.forEach((block, i) => {
+			dummy.position.set(block.x, block.y, block.z);
+			dummy.rotation.set(0, 0, 0);
+			dummy.scale.set(block.w, block.h, block.d);
+			dummy.updateMatrix();
+			decor.setMatrixAt(i, dummy.matrix);
+			decor.setColorAt(i, scratchColor.set(block.color).multiplyScalar(0.85 + random() * 0.3));
+		});
+		decor.frustumCulled = false;
+		world.add(decor);
+	}
+
+	// ---- partículas: poeira de cubinhos no ar, dá profundidade quando a câmera se move ----
+	const dust = new Group();
+	{
+		const random = mulberry32(404);
+		const length = (STATIONS.length - 1) * 64;
+		const motes = new InstancedMesh(
+			keep(new BoxGeometry(1, 1, 1)),
+			keep(new MeshBasicMaterial({ color: new Color(CREAM), transparent: true, opacity: 0.55, fog: true })),
+			quality.particles
+		);
+		for (let i = 0; i < quality.particles; i++) {
+			dummy.position.set(-70 + random() * (length + 140), 1 + random() * 46, -70 + random() * 115);
+			dummy.rotation.set(random() * 3, random() * 3, 0);
+			dummy.scale.setScalar(0.12 + random() * 0.26);
+			dummy.updateMatrix();
+			motes.setMatrixAt(i, dummy.matrix);
+		}
+		motes.frustumCulled = false;
+		dust.add(motes);
+	}
+
+	// ---- luz ----
+	const sun = new DirectionalLight(0xfff1e6, 2.4);
+	if (quality.shadows) {
+		sun.castShadow = true;
+		sun.shadow.mapSize.set(2048, 2048);
+		sun.shadow.camera.left = sun.shadow.camera.bottom = -48;
+		sun.shadow.camera.right = sun.shadow.camera.top = 48;
+		sun.shadow.camera.near = 1;
+		sun.shadow.camera.far = 220;
+		sun.shadow.bias = -0.0006;
+		sun.shadow.normalBias = 0.05;
+	}
+	// uma luz quente junto de cada bancada, como um abajur
+	const lamps = new Group();
+	for (const station of STATIONS) {
+		const lamp = new PointLight(new Color('#ffb199'), 260, 70, 2);
+		lamp.position.set(station.center.x + 12, 18, station.center.z + 14);
+		lamps.add(lamp);
+	}
+
+	const fog = new Fog(SKY_START.clone(), 70, 300);
+	const sky = new Color();
+
+	const camera = new PerspectiveCamera(CAMERA_FOV, 1, 1, 700);
 	const cam: CameraPose = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0 };
 	const mas: MascotPose = { x: 0, y: 0, z: 0, scale: 1 };
 	const target = new Vector3();
@@ -147,6 +305,8 @@
 	let finePointer = true;
 	let tiltX = 0;
 	let tiltY = 0;
+	let gazeX = 0;
+	let gazeY = 0;
 	let clock = 0;
 	let announced = false;
 
@@ -169,6 +329,16 @@
 		const aspect = height > 0 ? width / height : 1;
 		if (aspect < 1.2) camera.position.sub(target).multiplyScalar(Math.min(2.4, 1.2 / aspect)).add(target);
 		camera.lookAt(target);
+
+		// o sol acompanha a câmera, para a sombra ter resolução onde se está olhando
+		sun.position.set(target.x - 26, 52, target.z + 34);
+		sun.target.position.copy(target);
+		sun.target.updateMatrixWorld();
+
+		// céu e névoa: vermelho no início, escuro depois
+		sky.copy(SKY_START).lerp(SKY_END, Math.min(1, Math.max(0, position / 0.9)));
+		fog.color.copy(sky);
+		renderer.setClearColor(sky, 1);
 	}
 
 	function scheduleBlink(now: number): void {
@@ -202,7 +372,9 @@
 	}
 
 	/** Desenha o olho. `intro` < 1 é a entrada (cubos soltos se juntando). */
-	function writeEye(intro: number, gazeX: number, gazeY: number, closed: number): void {
+	function writeEye(intro: number, lookX: number, lookY: number, closed: number): void {
+		// a linha onde as pálpebras se encontram fica mais escura, como cílios
+		const seam = (EYE_HALF_HEIGHT + 0.5) * (1 - Math.min(1, closed));
 		for (let i = 0; i < eyeCount; i++) {
 			const slot = eyeSlots[i];
 			if (intro < 1) {
@@ -210,13 +382,16 @@
 			} else {
 				morphSlot(slot, slot, 0, i, pose);
 				if (IRIS_PARTS.has(slot.part)) {
-					pose.x += gazeX;
-					pose.y += gazeY;
+					pose.x += lookX;
+					pose.y += lookY;
+					// o que passar da abertura fica escondido atrás da pálpebra
+					if (!inEyeOpening(pose.x, pose.y)) pose.scale = 0;
 				}
 				if (closed > 0 && slot.part !== 'frame' && lidCovers(slot.y, EYE_HALF_HEIGHT, closed)) {
-					pose.r = lid.r;
-					pose.g = lid.g;
-					pose.b = lid.b;
+					const tint = Math.abs(slot.y) - seam < 0.6 ? lidLine : lid;
+					pose.r = tint.r;
+					pose.g = tint.g;
+					pose.b = tint.b;
 				}
 			}
 			writeInstance(eyeMesh, i);
@@ -261,13 +436,15 @@
 		const now = performance.now();
 		clock += delta;
 
-		// rolagem suavizada
+		// a cena segue a rolagem de perto: só o bastante de suavização para não tremer
 		const wanted = scroll.index + scroll.t;
-		position += (wanted - position) * (1 - Math.exp(-delta * 7));
-		if (Math.abs(wanted - position) < 0.0005) position = wanted;
+		position += (wanted - position) * (1 - Math.exp(-delta * 14));
+		if (Math.abs(wanted - position) < 0.0003) position = wanted;
 
 		placeCamera();
 		writeProps(true);
+		dust.position.y = Math.sin(clock * 0.25) * 1.2;
+		dust.position.x = Math.sin(clock * 0.11) * 2;
 
 		// entrada: cubos soltos formam o olho (só se a página abriu no topo)
 		let intro = 1;
@@ -280,15 +457,16 @@
 			}
 		}
 
-		// o olho voa com a câmera e fica sempre de frente para ela
+		// o olho voa com a câmera e fica sempre de frente para ela; ele "respira" de leve
 		mascotPose(position, mas);
-		mascot.position.set(mas.x, mas.y + Math.sin(clock * 1.2) * 0.3 * mas.scale, mas.z);
-		mascot.scale.setScalar(mas.scale);
+		const breathe = 1 + Math.sin(clock * 1.7) * 0.012;
+		mascot.position.set(mas.x, mas.y + Math.sin(clock * 1.2) * 0.35 * mas.scale, mas.z);
+		mascot.scale.set(mas.scale * eyeUnit * breathe, (mas.scale * eyeUnit) / breathe, mas.scale * eyeUnit);
 
 		// olhar: segue o ponteiro (em relação a onde o olho aparece na tela); sem ponteiro, passeia
 		const followsPointer = finePointer && now - lastPointerAt < POINTER_IDLE_MS;
-		let gazeX = 0;
-		let gazeY = 0;
+		let wantX = 0;
+		let wantY = 0;
 		let leanX = 0;
 		let leanY = 0;
 		if (intro >= 1) {
@@ -296,20 +474,24 @@
 				projected.copy(mascot.position).project(camera);
 				leanX = pointerX - projected.x;
 				leanY = pointerY - projected.y;
-				const gaze = gazeOffset(leanX, leanY);
-				gazeX = gaze.dx;
-				gazeY = gaze.dy;
+				const gaze = gazeOffset(leanX * 1.6, leanY * 1.6);
+				wantX = gaze.dx;
+				wantY = gaze.dy;
 			} else {
 				const gaze = idleGaze(now);
-				gazeX = gaze.dx;
-				gazeY = gaze.dy;
+				wantX = gaze.dx;
+				wantY = gaze.dy;
 			}
 		}
+		// a íris vai até o alvo num movimento rápido, como um olho de verdade
+		const snap = 1 - Math.exp(-delta * 16);
+		gazeX += (wantX - gazeX) * snap;
+		gazeY += (wantY - gazeY) * snap;
 		writeEye(intro, gazeX, gazeY, intro >= 1 ? currentBlink(now) : 0);
 
 		const ease = 1 - Math.exp(-delta * 5);
-		tiltY += (Math.max(-1, Math.min(1, leanX)) * 0.3 - tiltY) * ease;
-		tiltX += (Math.max(-1, Math.min(1, -leanY)) * 0.2 - tiltX) * ease;
+		tiltY += (Math.max(-1, Math.min(1, leanX)) * 0.38 - tiltY) * ease;
+		tiltX += (Math.max(-1, Math.min(1, -leanY)) * 0.24 - tiltX) * ease;
 		mascot.quaternion.copy(camera.quaternion);
 		mascot.rotateX(tiltX);
 		mascot.rotateY(tiltY);
@@ -325,7 +507,7 @@
 		writeProps(false);
 		mascotPose(position, mas);
 		mascot.position.set(mas.x, mas.y, mas.z);
-		mascot.scale.setScalar(mas.scale);
+		mascot.scale.setScalar(mas.scale * eyeUnit);
 		mascot.quaternion.copy(camera.quaternion);
 		writeEye(1, 0, 0, 0);
 		announce();
@@ -350,6 +532,7 @@
 	});
 
 	onMount(() => {
+		scene.fog = fog;
 		position = scroll.index + scroll.t;
 		const now = performance.now();
 		if (motion.enabled && scroll.y < 10) introStart = now;
@@ -379,15 +562,18 @@
 		return () => {
 			window.removeEventListener('pointermove', onPointerMove);
 			canvas.removeEventListener('webglcontextlost', onContextLost);
+			scene.fog = null;
 			for (const item of disposables) item.dispose();
-			eyeMesh.dispose();
-			propMesh.dispose();
+			sun.dispose();
 		};
 	});
 </script>
 
 <T is={camera} makeDefault manual />
-<T.AmbientLight intensity={1.5} />
-<T.DirectionalLight position={[-8, 14, 20]} intensity={2.2} />
+<T.HemisphereLight args={[0xffe9dc, 0x3a0f10, 1.5]} />
+<T is={sun} />
+<T is={sun.target} />
+<T is={lamps} />
 <T is={world} />
+<T is={dust} />
 <T is={mascot} />

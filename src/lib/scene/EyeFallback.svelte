@@ -1,21 +1,19 @@
 <script lang="ts">
-	import { EYE_PALETTE, EYE_ROWS } from './shapes/index';
+	import { EYE_CELLS, EYE_SIZE } from './shapes/index';
 
-	/** Olho estático em SVG, desenhado a partir da mesma grade da cena 3D. */
+	/** Olho estático em SVG, desenhado a partir das mesmas células da cena 3D. */
 	let { blink = false }: { blink?: boolean } = $props();
 
-	const width = EYE_ROWS[0].length;
-	const height = EYE_ROWS.length;
-	const cells = EYE_ROWS.flatMap((row, y) =>
-		[...row].flatMap((char, x) => (EYE_PALETTE[char] ? [{ x, y, part: EYE_PALETTE[char].part }] : []))
-	);
+	const { width, height } = EYE_SIZE;
+	const halfW = (width - 1) / 2;
+	const halfH = (height - 1) / 2;
 </script>
 
 <svg viewBox="0 0 {width} {height}" class:blink aria-hidden="true" focusable="false">
-	{#each cells as cell (`${cell.x}-${cell.y}`)}
-		<rect x={cell.x + 0.04} y={cell.y + 0.04} width="0.92" height="0.92" rx="0.08" class={cell.part} />
+	{#each EYE_CELLS as cell (`${cell.x},${cell.y}`)}
+		<rect x={cell.x + halfW + 0.03} y={halfH - cell.y + 0.03} width="0.94" height="0.94" rx="0.1" fill={cell.color} />
 	{/each}
-	<rect class="lid" x="2" y="2" width={width - 4} height={height - 4} />
+	<rect class="lid" x="3" y="3" width={width - 6} height={height - 6} rx="5" />
 </svg>
 
 <style>
@@ -23,24 +21,10 @@
 		display: block;
 		width: 100%;
 		height: auto;
-	}
-	.frame {
-		fill: var(--highlight);
-	}
-	.sclera {
-		fill: var(--color-cream);
-	}
-	.iris {
-		fill: var(--color-red-700);
-	}
-	.pupil {
-		fill: var(--color-ink);
-	}
-	.glint {
-		fill: var(--color-white);
+		filter: drop-shadow(0 0.6rem 1.2rem color-mix(in srgb, var(--color-ink) 45%, transparent));
 	}
 	.lid {
-		fill: var(--highlight);
+		fill: var(--bg);
 		transform-box: fill-box;
 		transform-origin: center;
 		transform: scaleY(0);

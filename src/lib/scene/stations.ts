@@ -40,7 +40,7 @@ export const STATIONS: Station[] = [
 	{
 		// Sobre: notebook, visto de cima pela esquerda
 		center: at(1, -8),
-		camera: { x: -20, y: 25, z: 42 },
+		camera: { x: -8, y: 24, z: 46 },
 		target: { x: 1, y: 5, z: 0 },
 		mascot: { x: 10, y: 13.5, z: -3 },
 		mascotScale: 0.4,
@@ -49,7 +49,7 @@ export const STATIONS: Station[] = [
 	{
 		// Trajetória: escada, vista pela direita; o olho pousa no degrau atual
 		center: at(2, 6),
-		camera: { x: 18, y: 14, z: 32 },
+		camera: { x: 6, y: 15, z: 37 },
 		target: { x: 0, y: 5, z: 0 },
 		mascot: { x: 4, y: 10.5, z: 0 },
 		mascotScale: 0.4,
@@ -58,7 +58,7 @@ export const STATIONS: Station[] = [
 	{
 		// Skills: banco, serviços e nuvem, bem de cima
 		center: at(3, -6),
-		camera: { x: -8, y: 32, z: 40 },
+		camera: { x: -5, y: 32, z: 40 },
 		target: { x: 2, y: 5, z: 0 },
 		mascot: { x: 0.5, y: 13, z: -5 },
 		mascotScale: 0.4,
