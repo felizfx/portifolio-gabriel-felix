@@ -8,6 +8,7 @@
 	import { scroll } from '../state/scroll.svelte';
 	import EyeFallback from './EyeFallback.svelte';
 	import { sceneQuality, supportsWebGL, type SceneQuality } from './quality';
+	import { staticFade } from './static-fade';
 
 	/** Cena 3D fixa atrás da página. É decoração: o conteúdo nunca depende dela. */
 	let { status = $bindable('loading') }: { status?: SceneStatus } = $props();
@@ -28,16 +29,13 @@
 	let fading = $state(false);
 
 	$effect(() => {
-		const wanted = scroll.active;
-		if (motion.enabled) {
-			staticIndex = wanted;
-			fading = false;
-			return;
-		}
-		if (wanted === staticIndex) return;
-		fading = true;
+		const next = staticFade({ motionOn: motion.enabled, wanted: scroll.active, shown: staticIndex });
+		staticIndex = next.shown;
+		fading = next.fading;
+		if (next.swapTo === null) return;
+		const target = next.swapTo;
 		const timer = setTimeout(() => {
-			staticIndex = wanted;
+			staticIndex = target;
 			fading = false;
 		}, FADE_MS);
 		return () => clearTimeout(timer);
@@ -58,18 +56,23 @@
 
 	// no celular a forma fica atrás do texto: esmaece fora do início para não atrapalhar a leitura
 	let dim = $derived(scroll.index + scroll.t > 0.35);
-	let showFallbackEye = $derived(status !== 'ready' && scroll.active === 0);
+	// com as animações pausadas o olho sai de cena, inclusive o estático
+	let showFallbackEye = $derived(status !== 'ready' && scroll.active === 0 && motion.enabled);
 </script>
 
 <div class="scene" aria-hidden="true">
 	{#if SceneCanvas && status !== 'fallback'}
 		<div class="canvas" class:ready={status === 'ready'} class:fading class:dim>
-			<SceneCanvas
-				{quality}
-				{staticIndex}
-				onready={() => (status = 'ready')}
-				onlost={() => (status = 'fallback')}
-			/>
+			<!-- se o renderizador ou a cena falharem ao iniciar, o site segue sem o 3D -->
+			<svelte:boundary onerror={() => (status = 'fallback')}>
+				<SceneCanvas
+					{quality}
+					{staticIndex}
+					onready={() => (status = 'ready')}
+					onlost={() => (status = 'fallback')}
+				/>
+				{#snippet failed()}{/snippet}
+			</svelte:boundary>
 		</div>
 	{/if}
 	<div class="fallback" class:visible={showFallbackEye} class:waiting={status === 'loading'}>

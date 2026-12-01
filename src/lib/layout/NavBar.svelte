@@ -2,15 +2,25 @@
 	import { SECTIONS } from '../content/site';
 	import { scroll } from '../state/scroll.svelte';
 	import MotionToggle from './MotionToggle.svelte';
+	import { centeredScrollLeft } from './nav-scroll';
+
+	let nav = $state<HTMLElement>();
+
+	// em tela estreita as seções rolam para o lado: a atual fica sempre à vista, no meio
+	$effect(() => {
+		const link = nav?.querySelector<HTMLElement>(`a[data-index="${scroll.active}"]`);
+		if (!nav || !link) return;
+		nav.scrollTo({ left: centeredScrollLeft(link.offsetLeft, link.offsetWidth, nav.clientWidth) });
+	});
 </script>
 
 <header class="bar">
 	<a class="brand" href="#inicio" aria-label="Gabriel Felix, voltar ao início">GF</a>
-	<nav aria-label="Seções">
+	<nav aria-label="Seções" bind:this={nav}>
 		<ul>
 			{#each SECTIONS as section, index (section.id)}
 				<li>
-					<a href="#{section.id}" aria-current={scroll.active === index ? 'true' : undefined}>
+					<a href="#{section.id}" data-index={index} aria-current={scroll.active === index ? 'true' : undefined}>
 						{section.label}
 					</a>
 				</li>
@@ -52,6 +62,7 @@
 		text-decoration: none;
 	}
 	nav {
+		position: relative;
 		min-width: 0;
 		max-width: 100%;
 		overflow-x: auto;

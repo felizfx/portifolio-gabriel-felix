@@ -1,13 +1,19 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Icon } from '../design-system/index';
 	import type { SceneStatus } from '../scene/Scene.svelte';
 
 	/** Avisa o estado da cena 3D: carregando, ou indisponível (com opção de dispensar). */
 	let { status }: { status: SceneStatus } = $props();
 	let dismissed = $state(false);
+	// só aparece depois que o JavaScript roda: sem ele não há cena para carregar
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
 </script>
 
-{#if status === 'loading'}
+{#if !mounted}
+	<!-- nada a avisar ainda -->
+{:else if status === 'loading'}
 	<p class="note" role="status">Carregando cena 3D…</p>
 {:else if status === 'fallback' && !dismissed}
 	<p class="note" role="status">

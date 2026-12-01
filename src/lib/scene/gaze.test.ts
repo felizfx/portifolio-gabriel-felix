@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { GAZE_MAX, gazeOffset, idleGaze } from './gaze';
+import { GAZE_MAX, gazeOffset, idleGaze, pointerToNdc } from './gaze';
 
 describe('gazeOffset', () => {
 	test('ponteiro no centro: olhar no centro', () => {
@@ -39,5 +39,24 @@ describe('idleGaze', () => {
 		const a = idleGaze(0);
 		const b = idleGaze(2500);
 		expect(Math.hypot(a.dx - b.dx, a.dy - b.dy)).toBeGreaterThan(0.1);
+	});
+});
+
+describe('pointerToNdc', () => {
+	test('converte a posição do ponteiro para as coordenadas da câmera, sem descontos', () => {
+		expect(pointerToNdc(500, 400, 1000, 800)).toEqual({ x: 0, y: 0 });
+		expect(pointerToNdc(0, 0, 1000, 800)).toEqual({ x: -1, y: 1 });
+		expect(pointerToNdc(1000, 800, 1000, 800)).toEqual({ x: 1, y: -1 });
+	});
+
+	test('com o ponteiro em cima do olho, a diferença é zero: ele olha para a frente', () => {
+		// o olho aparece em 70% da largura; o ponteiro está exatamente ali
+		const eyeNdcX = 0.4;
+		const pointer = pointerToNdc(700, 400, 1000, 800);
+		expect(pointer.x - eyeNdcX).toBeCloseTo(0, 10);
+	});
+
+	test('janela sem tamanho não gera número inválido', () => {
+		expect(pointerToNdc(10, 10, 0, 0)).toEqual({ x: 0, y: 0 });
 	});
 });

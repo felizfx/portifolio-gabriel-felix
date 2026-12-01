@@ -28,7 +28,7 @@
 	import { scroll } from '../state/scroll.svelte';
 	import { BLINK_MS, blinkClosed, isDoubleBlink, lidCovers, nextBlinkDelay } from './blink';
 	import { fxState } from './fx';
-	import { gazeOffset, idleGaze } from './gaze';
+	import { gazeOffset, idleGaze, pointerToNdc } from './gaze';
 	import { morphSlot, type Pose } from './morph';
 	import type { SceneQuality } from './quality';
 	import { assembly, cameraPose, mascotPose, type CameraPose, type MascotPose } from './rig';
@@ -560,17 +560,11 @@
 	const { start, stop } = useTask(animate, { autoStart: false });
 
 	$effect(() => {
-		// depende do tamanho do canvas: reenquadra ao redimensionar ou girar o aparelho
-		void size.current;
-		layout();
-		if (!motion.enabled) drawStatic(staticIndex);
-	});
-
-	$effect(() => {
 		if (motion.enabled) {
 			start();
 			return stop;
 		}
+		layout();
 		drawStatic(staticIndex);
 	});
 
@@ -588,12 +582,17 @@
 		}
 
 		const onPointerMove = (event: PointerEvent) => {
-			// mesmas coordenadas da projeção da câmera, já descontando o enquadramento deslocado
-			const desktop = window.innerWidth >= DESKTOP_MIN_WIDTH;
-			pointerX = (event.clientX / window.innerWidth) * 2 - 1 - (desktop ? 0.4 : 0);
-			pointerY = -((event.clientY / window.innerHeight) * 2 - 1) - (desktop ? 0 : 0.4);
+			const pointer = pointerToNdc(event.clientX, event.clientY, window.innerWidth, window.innerHeight);
+			pointerX = pointer.x;
+			pointerY = pointer.y;
 			lastPointerAt = performance.now();
 		};
+		// reenquadra ao redimensionar ou girar o aparelho (a câmera é controlada por nós, não pelo Threlte)
+		const stopWatchingSize = size.subscribe(() => {
+			layout();
+			if (!motion.enabled) drawStatic(staticIndex);
+		});
+
 		const canvas = renderer.domElement;
 		const onContextLost = (event: Event) => {
 			event.preventDefault();
@@ -605,6 +604,7 @@
 		return () => {
 			window.removeEventListener('pointermove', onPointerMove);
 			canvas.removeEventListener('webglcontextlost', onContextLost);
+			stopWatchingSize();
 			scene.fog = null;
 			for (const item of disposables) item.dispose();
 			sun.dispose();

@@ -8,7 +8,6 @@
 <Button
 	variant="ghost"
 	onclick={toggleMotion}
-	pressed={!motion.enabled}
 	title="Liga ou desliga o movimento da cena 3D. Sua escolha fica salva neste navegador."
 >
 	<Icon name={motion.enabled ? 'pause' : 'play'} size={16} />

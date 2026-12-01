@@ -18,11 +18,11 @@ export function sceneQuality(viewportWidth: number): SceneQuality {
 		: { maxDpr: 2, shadows: true, bevel: true, particles: 420 };
 }
 
+/** O three.js atual só funciona com WebGL 2; ter apenas WebGL 1 não basta. */
 export function supportsWebGL(): boolean {
 	try {
 		if (typeof document === 'undefined') return false;
-		const canvas = document.createElement('canvas');
-		return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
+		return Boolean(document.createElement('canvas').getContext('webgl2'));
 	} catch {
 		return false;
 	}

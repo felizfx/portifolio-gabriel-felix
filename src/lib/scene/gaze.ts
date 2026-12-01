@@ -18,3 +18,12 @@ export function idleGaze(timeMs: number): Gaze {
 		dy: GAZE_MAX * 0.4 * Math.sin(timeMs / 2300 + 1)
 	};
 }
+
+/**
+ * Posição do ponteiro nas mesmas coordenadas em que a câmera projeta a cena (-1..1, y para cima).
+ * Não desconta o enquadramento deslocado: a projeção do olho já inclui esse deslocamento.
+ */
+export function pointerToNdc(clientX: number, clientY: number, width: number, height: number): { x: number; y: number } {
+	if (!(width > 0) || !(height > 0)) return { x: 0, y: 0 };
+	return { x: (clientX / width) * 2 - 1, y: 1 - (clientY / height) * 2 };
+}

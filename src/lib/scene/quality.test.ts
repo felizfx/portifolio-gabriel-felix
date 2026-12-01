@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { sceneQuality, supportsWebGL } from './quality';
 
 test('no celular a cena é mais leve: sem sombras, cubos simples, menos partículas', () => {
@@ -12,4 +12,20 @@ test('no celular a cena é mais leve: sem sombras, cubos simples, menos partícu
 
 test('sem document, supportsWebGL devolve false sem lançar', () => {
 	expect(supportsWebGL()).toBe(false);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const fakeDocument = (supported: string[]) => ({
+	createElement: () => ({ getContext: (kind: string) => (supported.includes(kind) ? {} : null) })
+});
+
+test('só WebGL 1 não basta: o three.js exige WebGL 2', () => {
+	vi.stubGlobal('document', fakeDocument(['webgl']));
+	expect(supportsWebGL()).toBe(false);
+});
+
+test('com WebGL 2 a cena pode rodar', () => {
+	vi.stubGlobal('document', fakeDocument(['webgl2', 'webgl']));
+	expect(supportsWebGL()).toBe(true);
 });
