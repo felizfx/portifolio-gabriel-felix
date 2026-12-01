@@ -23,8 +23,9 @@
 </Container>
 
 <style>
+	/* no celular a cena 3D ocupa a faixa de cima da tela; o texto começa logo abaixo dela */
 	.body {
-		margin-top: 30svh;
+		margin-top: 24svh;
 	}
 	.plain {
 		display: grid;

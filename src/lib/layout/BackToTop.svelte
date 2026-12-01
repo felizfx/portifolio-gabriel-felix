@@ -12,7 +12,7 @@
 
 <div class="wrap" class:visible inert={!visible}>
 	<Button href="#inicio" variant="secondary" onclick={focusTop}>
-		<Icon name="arrow-up" size={16} /> Voltar ao topo
+		<Icon name="arrow-up" size={16} /> <span class="label">Voltar ao topo</span>
 	</Button>
 </div>
 
@@ -29,5 +29,20 @@
 	.wrap.visible {
 		opacity: 1;
 		pointer-events: auto;
+	}
+	@media (max-width: 899px) {
+		/* no celular vira só a seta, para não cobrir o texto; o nome continua para leitores de tela */
+		.label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		.wrap :global(.btn) {
+			width: var(--size-touch);
+			padding: 0;
+		}
 	}
 </style>

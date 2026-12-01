@@ -327,24 +327,30 @@
 	let clock = 0;
 	let announced = false;
 
+	let framedWidth = 0;
+	let framedHeight = 0;
+
 	/** Enquadramento: o assunto fica à direita no desktop e no alto no celular; o texto ocupa o resto. */
 	function layout(): void {
 		const { width, height } = size.current;
 		if (width === 0 || height === 0) return;
 		if (width >= DESKTOP_MIN_WIDTH) camera.setViewOffset(width, height, -0.2 * width, 0, width, height);
-		else camera.setViewOffset(width, height, 0, 0.2 * height, width, height);
+		else camera.setViewOffset(width, height, 0, 0.26 * height, width, height);
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
+		framedWidth = width;
+		framedHeight = height;
 	}
 
 	function placeCamera(): void {
 		cameraPose(position, cam);
 		target.set(cam.tx, cam.ty, cam.tz);
 		camera.position.set(cam.x, cam.y, cam.z);
-		// em tela estreita a câmera recua para o assunto caber na largura
+		// em tela estreita a câmera recua: o assunto precisa caber na largura e na faixa de cima da tela
 		const { width, height } = size.current;
 		const aspect = height > 0 ? width / height : 1;
-		if (aspect < 1.2) camera.position.sub(target).multiplyScalar(Math.min(2.4, 1.2 / aspect)).add(target);
+		const reach = width >= DESKTOP_MIN_WIDTH ? 1.2 : 1.25;
+		if (aspect < reach) camera.position.sub(target).multiplyScalar(Math.min(3.2, reach / aspect)).add(target);
 		camera.lookAt(target);
 
 		// o sol acompanha a câmera, para a sombra ter resolução onde se está olhando
@@ -480,6 +486,11 @@
 	function animate(delta: number): void {
 		const now = performance.now();
 		clock += delta;
+
+		// Se o canvas mudou de tamanho, reenquadra neste mesmo quadro. Esperar o aviso do store
+		// atrasa um quadro, e durante o redimensionamento a cena aparece esticada (olho achatado).
+		const canvasSize = size.current;
+		if (canvasSize.width !== framedWidth || canvasSize.height !== framedHeight) layout();
 
 		// a cena segue a rolagem de perto: só o bastante de suavização para não tremer
 		const wanted = scroll.index + scroll.t;

@@ -22,4 +22,11 @@
 		scroll-snap-align: start;
 		scroll-margin-top: calc(-1 * var(--size-nav));
 	}
+	@media (max-width: 899px) {
+		/* em tela estreita o conteúdo começa do alto, em posição previsível, em vez de centralizado */
+		section {
+			justify-content: flex-start;
+			padding-bottom: var(--space-12);
+		}
+	}
 </style>
