@@ -60,6 +60,23 @@ describe('olho', () => {
 		}
 	});
 
+	test('a esclera continua por baixo da íris, que fica em relevo na frente', () => {
+		const irisZ = new Set(voxels.filter((v) => ['iris', 'pupil', 'glint'].includes(v.part)).map((v) => v.z));
+		expect(irisZ.size).toBe(1);
+		const [raised] = [...irisZ];
+		const others = voxels.filter((v) => !['iris', 'pupil', 'glint'].includes(v.part));
+		expect(Math.max(...others.map((v) => v.z))).toBeLessThan(raised);
+		// sob o centro da íris há esclera nas duas camadas: mover a íris não abre buraco
+		expect(others.filter((v) => v.x === 0 && v.y === 0 && v.part === 'sclera')).toHaveLength(2);
+	});
+
+	test('a íris vem primeiro na lista, depois a face da frente (prioridade no corte de cubos)', () => {
+		expect(['iris', 'pupil', 'glint']).toContain(voxels[0].part);
+		const firstBack = voxels.findIndex((v) => v.z < 0);
+		const lastFront = voxels.findLastIndex((v) => v.z > 0);
+		expect(firstBack).toBeGreaterThan(lastFront);
+	});
+
 	test('usa as cores do design', () => {
 		const color = (part: Voxel['part']) => new Set(byPart(part).map((v) => v.color));
 		expect(color('frame')).toEqual(new Set(['#992e2e']));

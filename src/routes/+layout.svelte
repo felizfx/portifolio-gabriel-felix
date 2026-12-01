@@ -7,4 +7,14 @@
 	let { children } = $props();
 </script>
 
-{@render children()}
+<div class="app">
+	{@render children()}
+</div>
+
+<style>
+	.app {
+		position: relative;
+		isolation: isolate;
+		min-height: 100vh;
+	}
+</style>
