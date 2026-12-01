@@ -67,8 +67,8 @@ export const STATIONS: Station[] = [
 	{
 		// Contato: o olho volta a ficar grande, ao lado do envelope
 		center: at(4),
-		camera: { x: 4, y: 12, z: 56 },
-		target: { x: 4, y: 8, z: 0 },
+		camera: { x: 7, y: 12, z: 58 },
+		target: { x: 7, y: 8, z: 0 },
 		mascot: { x: -3.5, y: 9, z: 0 },
 		mascotScale: 0.6,
 		prop: 'envelope'
