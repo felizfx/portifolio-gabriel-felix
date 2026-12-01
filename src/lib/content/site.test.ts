@@ -54,3 +54,8 @@ test('os períodos de cada empresa estão preenchidos', () => {
 	expect(benup.period).toBe('2025 — hoje');
 	expect(picpay.period).toBe('2022 — 2025');
 });
+
+test('os contatos estão preenchidos', () => {
+	expect(site.contact.email).toBe('garielfelixpinho@gmail.com');
+	expect(site.contact.github).toBe('https://github.com/felizfx/');
+});

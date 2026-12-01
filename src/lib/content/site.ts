@@ -68,9 +68,9 @@ export const site = {
 		{ name: 'Qualidade', items: ['Testes unitários'] }
 	] satisfies SkillGroup[],
 	contact: {
-		email: 'TODO: e-mail',
+		email: 'garielfelixpinho@gmail.com',
 		linkedin: 'https://www.linkedin.com/in/gabriel-felix-9b8397264/',
-		github: 'TODO: URL do GitHub'
+		github: 'https://github.com/felizfx/'
 	}
 };
 
