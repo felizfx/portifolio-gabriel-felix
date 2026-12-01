@@ -12,7 +12,6 @@
 		Text,
 		Timeline,
 		TimelineItem,
-		Toast,
 		showToast,
 		type IconName
 	} from '#lib/design-system/index.ts';
@@ -35,7 +34,7 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="page">
+<main id="conteudo" class="page">
 	<Container>
 		<Link href={resolve('/')}>← Voltar ao site</Link>
 		<div class="intro">
@@ -150,7 +149,6 @@
 	</Container>
 </main>
 
-<Toast />
 
 <style>
 	.page {

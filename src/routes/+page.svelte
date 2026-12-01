@@ -1,9 +1,21 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Container, Heading, Section, Text } from '#lib/design-system/index.ts';
-	import Scene from '#lib/scene/Scene.svelte';
+	import { site } from '#lib/content/site.ts';
+	import BackToTop from '#lib/layout/BackToTop.svelte';
+	import Footer from '#lib/layout/Footer.svelte';
+	import NavBar from '#lib/layout/NavBar.svelte';
+	import SceneStatusNote from '#lib/layout/SceneStatus.svelte';
+	import ScrollProgress from '#lib/layout/ScrollProgress.svelte';
+	import Scene, { type SceneStatus } from '#lib/scene/Scene.svelte';
+	import About from '#lib/sections/About.svelte';
+	import Contact from '#lib/sections/Contact.svelte';
+	import Experience from '#lib/sections/Experience.svelte';
+	import Hero from '#lib/sections/Hero.svelte';
+	import Skills from '#lib/sections/Skills.svelte';
 	import { initMotion } from '#lib/state/motion.svelte.ts';
 	import { trackScroll } from '#lib/state/scroll.svelte.ts';
+
+	let status = $state<SceneStatus>('loading');
 
 	onMount(() => {
 		initMotion();
@@ -12,57 +24,30 @@
 </script>
 
 <svelte:head>
-	<title>Gabriel Felix · Engenheiro de Software</title>
+	<title>{site.name} · {site.role}</title>
+	<meta name="description" content="{site.name}, {site.role}. {site.tagline}" />
 </svelte:head>
 
+<ScrollProgress />
+<NavBar />
+
 <div class="backdrop"></div>
-<Scene />
+<Scene bind:status />
 
 <main id="conteudo">
-	<Section id="inicio" label="Início">
-		<Container>
-			<div class="copy">
-				<Heading level={1}>Gabriel Felix</Heading>
-				<Text size="lg">Engenheiro de Software</Text>
-			</div>
-		</Container>
-	</Section>
-	<Section id="sobre" label="Sobre">
-		<Container>
-			<div class="copy">
-				<Heading level={2}>Sobre</Heading>
-				<Text size="lg" muted>Conteúdo provisório.</Text>
-			</div>
-		</Container>
-	</Section>
-	<Section id="trajetoria" label="Trajetória">
-		<Container>
-			<div class="copy">
-				<Heading level={2}>Trajetória</Heading>
-				<Text size="lg" muted>Conteúdo provisório.</Text>
-			</div>
-		</Container>
-	</Section>
-	<Section id="skills" label="Skills">
-		<Container>
-			<div class="copy">
-				<Heading level={2}>Skills</Heading>
-				<Text size="lg" muted>Conteúdo provisório.</Text>
-			</div>
-		</Container>
-	</Section>
-	<Section id="contato" label="Contato">
-		<Container>
-			<div class="copy">
-				<Heading level={2}>Contato</Heading>
-				<Text size="lg" muted>Conteúdo provisório.</Text>
-			</div>
-		</Container>
-	</Section>
+	<Hero />
+	<About />
+	<Experience />
+	<Skills />
+	<Contact />
 </main>
 
+<Footer />
+<BackToTop />
+<SceneStatusNote {status} />
+
 <style>
-	/* camadas: fundo (rola com a página) → cena 3D (fixa) → conteúdo */
+	/* camadas: fundo (visível só sem a cena 3D) → cena 3D (fixa) → conteúdo */
 	.backdrop {
 		position: absolute;
 		inset: 0;
@@ -72,14 +57,5 @@
 	main {
 		position: relative;
 		z-index: 1;
-	}
-	.copy {
-		display: grid;
-		gap: var(--space-4);
-	}
-	@media (min-width: 900px) {
-		.copy {
-			max-width: 46%;
-		}
 	}
 </style>

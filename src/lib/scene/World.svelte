@@ -314,7 +314,7 @@
 	function layout(): void {
 		const { width, height } = size.current;
 		if (width === 0 || height === 0) return;
-		if (width >= DESKTOP_MIN_WIDTH) camera.setViewOffset(width, height, -0.2 * width, 0, width, height);
+		if (width >= DESKTOP_MIN_WIDTH) camera.setViewOffset(width, height, -0.23 * width, 0, width, height);
 		else camera.setViewOffset(width, height, 0, 0.2 * height, width, height);
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
@@ -547,7 +547,7 @@
 		const onPointerMove = (event: PointerEvent) => {
 			// mesmas coordenadas da projeção da câmera, já descontando o enquadramento deslocado
 			const desktop = window.innerWidth >= DESKTOP_MIN_WIDTH;
-			pointerX = (event.clientX / window.innerWidth) * 2 - 1 - (desktop ? 0.4 : 0);
+			pointerX = (event.clientX / window.innerWidth) * 2 - 1 - (desktop ? 0.46 : 0);
 			pointerY = -((event.clientY / window.innerHeight) * 2 - 1) - (desktop ? 0 : 0.4);
 			lastPointerAt = performance.now();
 		};
