@@ -48,3 +48,9 @@ test('toda tecnologia usada numa empresa também aparece nas skills', () => {
 	const skills = site.skills.flatMap((group) => group.items);
 	for (const tech of site.jobs.flatMap((job) => job.stack)) expect(skills, tech).toContain(tech);
 });
+
+test('os períodos de cada empresa estão preenchidos', () => {
+	const [benup, picpay] = site.jobs;
+	expect(benup.period).toBe('2025 — hoje');
+	expect(picpay.period).toBe('2022 — 2025');
+});

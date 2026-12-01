@@ -16,6 +16,7 @@ export const SECTIONS: { id: SectionId; label: string }[] = [
 
 export type Job = {
 	company: string;
+	/** cargo; enquanto for "TODO", não aparece na página */
 	role: string;
 	period: string;
 	current: boolean;
@@ -45,7 +46,7 @@ export const site = {
 		{
 			company: 'Benup',
 			role: 'TODO: cargo',
-			period: 'TODO: período',
+			period: '2025 — hoje',
 			current: true,
 			stack: ['TypeScript', 'JavaScript', 'Deno', 'AWS', 'MongoDB', 'REST'],
 			highlights: []
@@ -53,7 +54,7 @@ export const site = {
 		{
 			company: 'PicPay',
 			role: 'TODO: cargo',
-			period: 'TODO: período',
+			period: '2022 — 2025',
 			current: false,
 			stack: ['Java', 'Spring Boot', 'MongoDB', 'AWS'],
 			highlights: []

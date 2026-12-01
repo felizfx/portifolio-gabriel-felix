@@ -4,7 +4,7 @@
 
 	type Props = {
 		title: string;
-		subtitle: string;
+		subtitle?: string;
 		period: string;
 		current?: boolean;
 		children?: Snippet;
@@ -17,7 +17,7 @@
 		<h3 class="title">{title}</h3>
 		{#if current}<Tag>Atual</Tag>{/if}
 	</div>
-	<p class="meta">{subtitle} · {period}</p>
+	<p class="meta">{#if subtitle}{subtitle} · {/if}{period}</p>
 	{#if children}<div class="body">{@render children()}</div>{/if}
 </li>
 

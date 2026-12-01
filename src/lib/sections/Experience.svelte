@@ -4,7 +4,8 @@
 	import Pending from './Pending.svelte';
 	import SectionBody from './SectionBody.svelte';
 
-	const shown = (value: string) => (isTodo(value) ? value.replace(/^TODO:\s*/, 'falta ') : value);
+	/** conteúdo ainda não informado simplesmente não aparece */
+	const known = (value: string) => (isTodo(value) ? undefined : value);
 </script>
 
 <Section id="trajetoria" label="Trajetória">
@@ -12,7 +13,7 @@
 		<Heading level={2}>Trajetória</Heading>
 		<Timeline>
 			{#each site.jobs as job (job.company)}
-				<TimelineItem title={job.company} subtitle={shown(job.role)} period={shown(job.period)} current={job.current}>
+				<TimelineItem title={job.company} subtitle={known(job.role)} period={job.period} current={job.current}>
 					<ul class="stack" aria-label="Tecnologias usadas na {job.company}">
 						{#each job.stack as tech (tech)}
 							<li><Tag>{tech}</Tag></li>
