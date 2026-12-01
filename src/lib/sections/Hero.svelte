@@ -6,7 +6,7 @@
 	import SectionBody from './SectionBody.svelte';
 
 	let showHint = $derived(scroll.y < 40);
-	// com as animações pausadas o olho sai de cena: o nome e o resumo crescem e ocupam o lugar dele
+	// com as animações pausadas o olho sai de cena: o nome e o resumo deslizam para o meio da tela
 	let expanded = $derived(!motion.enabled);
 </script>
 
@@ -29,21 +29,40 @@
 
 <style>
 	.intro {
+		position: relative;
+		left: 0;
 		display: grid;
 		gap: var(--space-5);
 		justify-items: start;
+		transition:
+			left var(--duration-slow) var(--ease-out),
+			transform var(--duration-slow) var(--ease-out);
 	}
-	/* sem o olho: nome de ponta a ponta e resumo maior */
-	.intro.expanded :global(h1) {
-		font-size: clamp(3.25rem, 12.5vw, 13rem);
+	/* sem o olho: o texto vai para o meio da tela, no mesmo tamanho */
+	.intro.expanded {
+		width: 100%;
+		justify-items: center;
+		text-align: center;
 	}
-	.intro.expanded :global(p) {
-		max-width: none;
-		font-size: var(--text-2xl);
-		line-height: 1.25;
+	.intro.expanded .actions {
+		justify-content: center;
 	}
-	.intro.expanded :global(p:first-of-type) {
-		font-size: var(--text-xl);
+	@media (min-width: 600px) {
+		/* com espaço, o bloco desliza até o centro e o nome fica numa linha só */
+		.intro.expanded {
+			left: 50%;
+			width: max-content;
+			max-width: 100%;
+			transform: translateX(-50%);
+		}
+		.intro.expanded :global(h1) {
+			white-space: nowrap;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.intro {
+			transition: none;
+		}
 	}
 	.actions {
 		display: flex;
