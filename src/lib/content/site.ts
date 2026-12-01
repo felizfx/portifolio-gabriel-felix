@@ -19,6 +19,9 @@ export type Job = {
 	role: string;
 	period: string;
 	current: boolean;
+	/** tecnologias usadas na empresa */
+	stack: string[];
+	/** frases curtas sobre o que foi feito (opcional) */
 	highlights: string[];
 };
 
@@ -44,19 +47,21 @@ export const site = {
 			role: 'TODO: cargo',
 			period: 'TODO: período',
 			current: true,
-			highlights: ['TODO: o que você fez na Benup']
+			stack: ['TypeScript', 'JavaScript', 'Deno', 'AWS', 'MongoDB', 'REST'],
+			highlights: []
 		},
 		{
 			company: 'PicPay',
 			role: 'TODO: cargo',
 			period: 'TODO: período',
 			current: false,
-			highlights: ['TODO: o que você fez no PicPay']
+			stack: ['Java', 'Spring Boot', 'MongoDB', 'AWS'],
+			highlights: []
 		}
 	] satisfies Job[],
 	skills: [
 		{ name: 'Linguagens', items: ['TypeScript', 'JavaScript', 'Java', 'SQL'] },
-		{ name: 'Backend', items: ['Node.js', 'Deno', 'Spring Boot'] },
+		{ name: 'Backend', items: ['Node.js', 'Deno', 'Spring Boot', 'REST'] },
 		{ name: 'Dados', items: ['MongoDB', 'SQL'] },
 		{ name: 'Cloud', items: ['AWS'] },
 		{ name: 'Qualidade', items: ['Testes unitários'] }

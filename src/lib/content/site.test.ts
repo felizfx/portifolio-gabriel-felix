@@ -37,3 +37,14 @@ test('o perfil se apresenta como full stack', () => {
 	expect(site.tagline).toMatch(/full stack/i);
 	expect(site.about.join(' ')).not.toMatch(/meu lugar é o backend/i);
 });
+
+test('cada empresa lista as tecnologias usadas nela', () => {
+	const [benup, picpay] = site.jobs;
+	expect(benup.stack).toEqual(['TypeScript', 'JavaScript', 'Deno', 'AWS', 'MongoDB', 'REST']);
+	expect(picpay.stack).toEqual(['Java', 'Spring Boot', 'MongoDB', 'AWS']);
+});
+
+test('toda tecnologia usada numa empresa também aparece nas skills', () => {
+	const skills = site.skills.flatMap((group) => group.items);
+	for (const tech of site.jobs.flatMap((job) => job.stack)) expect(skills, tech).toContain(tech);
+});

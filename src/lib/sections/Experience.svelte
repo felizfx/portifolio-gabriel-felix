@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { isTodo, site } from '../content/site';
-	import { Heading, Section, Timeline, TimelineItem } from '../design-system/index';
+	import { Heading, Section, Tag, Timeline, TimelineItem } from '../design-system/index';
 	import Pending from './Pending.svelte';
 	import SectionBody from './SectionBody.svelte';
 
@@ -13,6 +13,11 @@
 		<Timeline>
 			{#each site.jobs as job (job.company)}
 				<TimelineItem title={job.company} subtitle={shown(job.role)} period={shown(job.period)} current={job.current}>
+					<ul class="stack" aria-label="Tecnologias usadas na {job.company}">
+						{#each job.stack as tech (tech)}
+							<li><Tag>{tech}</Tag></li>
+						{/each}
+					</ul>
 					<ul class="highlights">
 						{#each job.highlights as highlight (highlight)}
 							<li>
@@ -27,9 +32,17 @@
 </Section>
 
 <style>
+	.stack {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
 	.highlights {
 		display: grid;
 		gap: var(--space-2);
 		color: var(--text);
+	}
+	.highlights:empty {
+		display: none;
 	}
 </style>
