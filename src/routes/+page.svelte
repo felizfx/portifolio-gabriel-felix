@@ -31,7 +31,31 @@
 		<Container>
 			<div class="copy">
 				<Heading level={2}>Sobre</Heading>
-				<Text size="lg" muted>Página provisória para testar a cena 3D.</Text>
+				<Text size="lg" muted>Conteúdo provisório.</Text>
+			</div>
+		</Container>
+	</Section>
+	<Section id="trajetoria" label="Trajetória">
+		<Container>
+			<div class="copy">
+				<Heading level={2}>Trajetória</Heading>
+				<Text size="lg" muted>Conteúdo provisório.</Text>
+			</div>
+		</Container>
+	</Section>
+	<Section id="skills" label="Skills">
+		<Container>
+			<div class="copy">
+				<Heading level={2}>Skills</Heading>
+				<Text size="lg" muted>Conteúdo provisório.</Text>
+			</div>
+		</Container>
+	</Section>
+	<Section id="contato" label="Contato">
+		<Container>
+			<div class="copy">
+				<Heading level={2}>Contato</Heading>
+				<Text size="lg" muted>Conteúdo provisório.</Text>
 			</div>
 		</Container>
 	</Section>

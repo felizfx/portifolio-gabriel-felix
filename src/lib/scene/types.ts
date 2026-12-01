@@ -2,7 +2,7 @@ export type VoxelPart = 'frame' | 'sclera' | 'iris' | 'pupil' | 'glint' | 'body'
 
 export type Voxel = { x: number; y: number; z: number; color: string; part: VoxelPart };
 
-export type ShapeId = 'eye' | 'code' | 'stairs' | 'cube';
+export type ShapeId = 'eye' | 'laptop' | 'stairs' | 'stack' | 'envelope';
 
 export type Shape = { id: ShapeId; voxels: Voxel[] };
 

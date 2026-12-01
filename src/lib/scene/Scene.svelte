@@ -7,7 +7,7 @@
 	import { motion } from '../state/motion.svelte';
 	import { scroll } from '../state/scroll.svelte';
 	import EyeFallback from './EyeFallback.svelte';
-	import { maxPixelRatio, supportsWebGL, voxelBudget } from './quality';
+	import { maxPixelRatio, supportsWebGL } from './quality';
 
 	/** Cena 3D fixa atrás da página. É decoração: o conteúdo nunca depende dela. */
 	let { status = $bindable('loading') }: { status?: SceneStatus } = $props();
@@ -15,14 +15,12 @@
 	const FADE_MS = 240;
 
 	type CanvasProps = {
-		count: number;
 		maxDpr: number;
 		staticIndex: number;
 		onready?: () => void;
 		onlost?: () => void;
 	};
 	let SceneCanvas = $state<Component<CanvasProps> | null>(null);
-	let count = $state(0);
 	let maxDpr = $state(1);
 
 	// Com animações pausadas, a forma troca com fade quando a seção muda.
@@ -50,7 +48,6 @@
 			status = 'fallback';
 			return;
 		}
-		count = voxelBudget(window.innerWidth);
 		maxDpr = maxPixelRatio(window.innerWidth);
 		staticIndex = scroll.active;
 		// three.js só é baixado aqui, depois do conteúdo
@@ -61,15 +58,16 @@
 
 	// no celular a forma fica atrás do texto: esmaece fora do início para não atrapalhar a leitura
 	let dim = $derived(scroll.index + scroll.t > 0.35);
+	// a sombra atrás do olho só existe no início, onde o fundo é vermelho como a moldura
+	let haloOpacity = $derived(Math.max(0, 1 - (scroll.index + scroll.t) * 2.5) * 0.55);
 	let showFallbackEye = $derived(status !== 'ready' && scroll.active === 0);
 </script>
 
 <div class="scene" aria-hidden="true">
-	<div class="halo"></div>
+	<div class="halo" style:opacity={haloOpacity}></div>
 	{#if SceneCanvas && status !== 'fallback'}
 		<div class="canvas" class:ready={status === 'ready'} class:fading class:dim>
 			<SceneCanvas
-				{count}
 				{maxDpr}
 				{staticIndex}
 				onready={() => (status = 'ready')}
@@ -99,7 +97,6 @@
 		aspect-ratio: 3 / 2;
 		border-radius: 50%;
 		background: radial-gradient(closest-side, var(--bg-deep), transparent);
-		opacity: 0.55;
 		transform: translate(-50%, -50%);
 	}
 	.canvas {
@@ -112,7 +109,7 @@
 		opacity: 1;
 	}
 	.canvas.ready.dim {
-		opacity: 0.45;
+		opacity: 0.6;
 	}
 	.canvas.ready.fading {
 		opacity: 0;

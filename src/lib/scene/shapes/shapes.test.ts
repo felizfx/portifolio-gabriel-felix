@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { SECTION_SHAPES, SHAPES } from './index';
+import { SHAPES } from './index';
+import { MAT } from '../stations';
 import type { ShapeId, Voxel } from '../types';
 
 const ids = Object.keys(SHAPES) as ShapeId[];
@@ -9,20 +10,9 @@ const span = (values: number[]) => Math.max(...values) - Math.min(...values) + 1
 describe.each(ids)('forma %s', (id) => {
 	const voxels = SHAPES[id].voxels;
 
-	test('tem entre 150 e 640 voxels', () => {
-		expect(voxels.length).toBeGreaterThanOrEqual(150);
-		expect(voxels.length).toBeLessThanOrEqual(640);
-	});
-
-	test('está centrada na origem', () => {
-		expect(Math.abs(mean(voxels.map((v) => v.x)))).toBeLessThan(0.6);
-		expect(Math.abs(mean(voxels.map((v) => v.y)))).toBeLessThan(0.6);
-	});
-
-	test('cabe em 24 × 16 × 8', () => {
-		expect(span(voxels.map((v) => v.x))).toBeLessThanOrEqual(24);
-		expect(span(voxels.map((v) => v.y))).toBeLessThanOrEqual(16);
-		expect(span(voxels.map((v) => v.z))).toBeLessThanOrEqual(8);
+	test('tem entre 100 e 700 voxels', () => {
+		expect(voxels.length).toBeGreaterThanOrEqual(100);
+		expect(voxels.length).toBeLessThanOrEqual(700);
 	});
 
 	test('não tem dois voxels na mesma posição', () => {
@@ -87,10 +77,36 @@ describe('olho', () => {
 	});
 });
 
-test.each(['code', 'stairs', 'cube'] as const)('%s é toda feita de "body"', (id) => {
-	expect(SHAPES[id].voxels.every((v) => v.part === 'body')).toBe(true);
+test('o olho está centrado na origem', () => {
+	const voxels = SHAPES.eye.voxels;
+	expect(Math.abs(mean(voxels.map((v) => v.x)))).toBeLessThan(0.6);
+	expect(Math.abs(mean(voxels.map((v) => v.y)))).toBeLessThan(0.6);
 });
 
-test('a ordem das formas por seção é olho, código, escada, cubo, olho', () => {
-	expect(SECTION_SHAPES).toEqual(['eye', 'code', 'stairs', 'cube', 'eye']);
+describe.each(['laptop', 'stairs', 'stack', 'envelope'] as const)('objeto %s', (id) => {
+	const voxels = SHAPES[id].voxels;
+
+	test('é todo feito de "body"', () => {
+		expect(voxels.every((v) => v.part === 'body')).toBe(true);
+	});
+
+	test('fica apoiado no chão ou acima dele', () => {
+		expect(Math.min(...voxels.map((v) => v.y))).toBeGreaterThanOrEqual(0.5);
+	});
+
+	test('cabe em cima do tapete da estação', () => {
+		expect(Math.max(...voxels.map((v) => Math.abs(v.x)))).toBeLessThanOrEqual(MAT.width / 2 - 1);
+		expect(Math.max(...voxels.map((v) => Math.abs(v.z)))).toBeLessThanOrEqual(MAT.depth / 2 - 1);
+	});
+});
+
+test('o notebook mostra </> na tela', () => {
+	const screen = SHAPES.laptop.voxels.filter((v) => v.y > 2);
+	expect(new Set(screen.map((v) => v.color)).size).toBeGreaterThanOrEqual(3);
+});
+
+test('a escada tem dois degraus, o atual mais alto e à direita', () => {
+	const voxels = SHAPES.stairs.voxels;
+	const top = (side: (x: number) => boolean) => Math.max(...voxels.filter((v) => side(v.x) && Math.abs(v.z) > 2).map((v) => v.y));
+	expect(top((x) => x > 0)).toBeGreaterThan(top((x) => x < 0));
 });
