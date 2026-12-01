@@ -1,0 +1,22 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	/** `label` é o nome acessível da seção; o título visível vem do conteúdo. */
+	let { id, label, children }: { id: string; label: string; children: Snippet } = $props();
+</script>
+
+<section {id} aria-label={label} data-section={id} tabindex="-1">
+	{@render children()}
+</section>
+
+<style>
+	section {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 100vh;
+		min-height: 100svh;
+		padding-block: calc(var(--size-nav) + var(--space-8)) var(--space-16);
+		outline: none;
+	}
+</style>
