@@ -7,4 +7,4 @@ import { stairs } from './stairs';
 
 export const SHAPES: Record<ShapeId, Shape> = { eye, laptop, stairs, stack, envelope };
 
-export { EYE_CELLS, EYE_HALF_HEIGHT, EYE_SIZE, type EyeCell } from './eye';
+export { EYE_CELLS, EYE_HALF_HEIGHT, EYE_SIZE, IRIS_Z, PUPIL_RADIUS, type EyeCell } from './eye';

@@ -17,11 +17,11 @@ const UNIT = WORLD_WIDTH / (HALF_W * 2 + 1);
 export const EYE_HALF_HEIGHT = 6;
 
 /** A esclera vai até a altura 4; a íris fica logo à frente dela, e a borda das pálpebras à frente da íris. */
-const IRIS_Z = 5;
+export const IRIS_Z = 5;
 const LID_HEIGHT = 6;
 
 const IRIS_RADIUS = 5.3;
-const PUPIL_RADIUS = 2.3;
+export const PUPIL_RADIUS = 2.3;
 
 /** Contorno externo: um retângulo bem arredondado. */
 const inOutline = (x: number, y: number) =>

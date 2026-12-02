@@ -27,13 +27,15 @@
 	import { motion } from '../state/motion.svelte';
 	import { scroll } from '../state/scroll.svelte';
 	import { BLINK_MS, blinkClosed, isDoubleBlink, lidCovers, nextBlinkDelay } from './blink';
+	import { burstFor, EXPLODE_MS, explodePose, withinRadius } from './explode';
 	import { fxState } from './fx';
 	import { gazeOffset, idleGaze, pointerToNdc } from './gaze';
 	import { morphSlot, type Pose } from './morph';
 	import type { SceneQuality } from './quality';
 	import { assembly, cameraPose, mascotPose, type CameraPose, type MascotPose } from './rig';
+	import { SAND_MS, sandGrains, sandPose } from './sand';
 	import { CREAM, RED_300, RED_500, RED_600, RED_700, RED_800, RED_900 } from './shapes/colors';
-	import { EYE_HALF_HEIGHT, SHAPES } from './shapes/index';
+	import { EYE_HALF_HEIGHT, IRIS_Z, PUPIL_RADIUS, SHAPES } from './shapes/index';
 	import { fitShape, mulberry32, scatterSlots } from './slots';
 	import { MAT, STATIONS } from './stations';
 	import type { Slot } from './types';
@@ -56,7 +58,6 @@
 
 	const CAMERA_FOV = 32;
 	const DESKTOP_MIN_WIDTH = 900;
-	const INTRO_MS = 1600;
 	const POINTER_IDLE_MS = 4000;
 	const DOUBLE_BLINK_GAP_MS = 120;
 	const LOOSE_RADIUS = 13;
@@ -97,7 +98,10 @@
 	const eyeUnit = SHAPES.eye.unit;
 	const eyeSlots = toSlots('eye');
 	const eyeCount = eyeSlots.length;
-	const eyeScatter = scatterSlots(eyeCount, 22, mulberry32(7)).map(toLinear);
+	// entrada: o olho é construído como areia caindo, de baixo para cima
+	const eyeGrains = sandGrains(eyeSlots, mulberry32(7));
+	// surpresa: clicar na pupila explode o olho
+	const eyeBursts = burstFor(eyeSlots, mulberry32(11));
 	const eyeMesh = new InstancedMesh(cubeGeometry, cubeMaterial, eyeCount);
 	eyeMesh.frustumCulled = false;
 	eyeMesh.castShadow = quality.shadows;
@@ -312,7 +316,10 @@
 	// ---- estado da animação (fora da reatividade: muda todo quadro) ----
 	const rng = mulberry32(Date.now() >>> 0);
 	let position = 0; // posição contínua entre estações: 1.5 = meio do voo da 1 para a 2
-	let introStart = -1;
+	let introStart = -1; // início da construção em areia (entrada ou reconstrução)
+	let buildIsIntro = true; // a entrada é cancelada se a pessoa rolar; a reconstrução não
+	let explodeStart = -1;
+	let eyeReady = false;
 	let blinkStart = -1;
 	let nextBlinkAt = 0;
 	let pendingDouble = false;
@@ -394,14 +401,25 @@
 		mesh.setColorAt(index, scratchColor.setRGB(pose.r, pose.g, pose.b));
 	}
 
-	/** Desenha o olho. `intro` < 1 é a entrada (cubos soltos se juntando). */
-	function writeEye(intro: number, lookX: number, lookY: number, closed: number): void {
+	/**
+	 * Desenha o olho. `building` é o tempo (ms) desde o início da construção em areia e
+	 * `exploding` o tempo desde o clique na pupila; os dois null = olho pronto.
+	 */
+	function writeEye(
+		building: number | null,
+		exploding: number | null,
+		lookX: number,
+		lookY: number,
+		closed: number
+	): void {
 		// a linha onde as pálpebras se encontram fica mais escura, como cílios
 		const seam = (EYE_HALF_HEIGHT + 0.5) * (1 - Math.min(1, closed));
 		for (let i = 0; i < eyeCount; i++) {
 			const slot = eyeSlots[i];
-			if (intro < 1) {
-				morphSlot(eyeScatter[i], slot, intro, i, pose);
+			if (exploding !== null) {
+				explodePose(slot, eyeBursts[i], exploding, pose);
+			} else if (building !== null) {
+				sandPose(slot, eyeGrains[i], building, pose);
 			} else {
 				morphSlot(slot, slot, 0, i, pose);
 				if (IRIS_PARTS.has(slot.part)) {
@@ -502,16 +520,30 @@
 		dust.position.y = Math.sin(clock * 0.25) * 1.2;
 		dust.position.x = Math.sin(clock * 0.11) * 2;
 
-		// entrada: cubos soltos formam o olho (só se a página abriu no topo)
-		let intro = 1;
-		if (introStart >= 0) {
-			intro = Math.min(1, (now - introStart) / INTRO_MS);
-			if (intro >= 1 || position > 0.02) {
+		// surpresa: depois de explodir, o olho fica em pedaços por EXPLODE_MS e então se reconstrói
+		let exploding: number | null = null;
+		if (explodeStart >= 0) {
+			exploding = now - explodeStart;
+			if (exploding >= EXPLODE_MS) {
+				explodeStart = -1;
+				exploding = null;
+				introStart = now;
+				buildIsIntro = false;
+			}
+		}
+
+		// construção em areia: na entrada (só se a página abriu no topo) e depois de uma explosão
+		let building: number | null = null;
+		if (introStart >= 0 && exploding === null) {
+			building = now - introStart;
+			if (building >= SAND_MS || (buildIsIntro && position > 0.02)) {
 				introStart = -1;
-				intro = 1;
+				building = null;
 				scheduleBlink(now);
 			}
 		}
+		const ready = building === null && exploding === null;
+		eyeReady = ready;
 
 		// o olho voa com a câmera e fica sempre de frente para ela; ele "respira" de leve
 		mascot.visible = true;
@@ -526,7 +558,7 @@
 		let wantY = 0;
 		let leanX = 0;
 		let leanY = 0;
-		if (intro >= 1) {
+		if (ready) {
 			if (followsPointer) {
 				projected.copy(mascot.position).project(camera);
 				leanX = pointerX - projected.x;
@@ -544,7 +576,7 @@
 		const snap = 1 - Math.exp(-delta * 16);
 		gazeX += (wantX - gazeX) * snap;
 		gazeY += (wantY - gazeY) * snap;
-		writeEye(intro, gazeX, gazeY, intro >= 1 ? currentBlink(now) : 0);
+		writeEye(building, exploding, gazeX, gazeY, ready ? currentBlink(now) : 0);
 
 		const ease = 1 - Math.exp(-delta * 5);
 		tiltY += (Math.max(-1, Math.min(1, leanX)) * 0.2 - tiltY) * ease;
@@ -609,11 +641,28 @@
 			event.preventDefault();
 			onlost?.();
 		};
+		// Surpresa: clique (ou toque) na pupila explode o olho. O canvas não recebe eventos, então
+		// ouvimos a janela e ignoramos cliques em links e botões que estejam por cima da cena.
+		const onClick = (event: MouseEvent) => {
+			if (!motion.enabled || !eyeReady || !mascot.visible) return;
+			if (event.target instanceof Element && event.target.closest('a, button, input, [role="button"]')) return;
+			const toScreen = (localX: number, localY: number) => {
+				projected.set(localX, localY, IRIS_Z);
+				mascot.localToWorld(projected).project(camera);
+				return { x: ((projected.x + 1) / 2) * window.innerWidth, y: ((1 - projected.y) / 2) * window.innerHeight };
+			};
+			const center = toScreen(gazeX, gazeY);
+			const edge = toScreen(gazeX + PUPIL_RADIUS + 0.6, gazeY);
+			const radius = Math.hypot(edge.x - center.x, edge.y - center.y);
+			if (withinRadius(event.clientX, event.clientY, center.x, center.y, radius)) explodeStart = performance.now();
+		};
+		window.addEventListener('click', onClick);
 		window.addEventListener('pointermove', onPointerMove, { passive: true });
 		canvas.addEventListener('webglcontextlost', onContextLost);
 
 		return () => {
 			window.removeEventListener('pointermove', onPointerMove);
+			window.removeEventListener('click', onClick);
 			canvas.removeEventListener('webglcontextlost', onContextLost);
 			stopWatchingSize();
 			scene.fog = null;
