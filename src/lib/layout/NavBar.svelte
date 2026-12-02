@@ -2,122 +2,132 @@
 	import { SECTIONS } from '../content/site';
 	import { scroll } from '../state/scroll.svelte';
 	import MotionToggle from './MotionToggle.svelte';
-	import { centeredScrollLeft } from './nav-scroll';
-
-	let nav = $state<HTMLElement>();
-
-	// em tela estreita as seções rolam para o lado: a atual fica sempre à vista, no meio
-	$effect(() => {
-		const link = nav?.querySelector<HTMLElement>(`a[data-index="${scroll.active}"]`);
-		if (!nav || !link) return;
-		nav.scrollTo({ left: centeredScrollLeft(link.offsetLeft, link.offsetWidth, nav.clientWidth) });
-	});
 </script>
 
-<header class="bar">
-	<a class="brand" href="#inicio" aria-label="Gabriel Felix, voltar ao início">GF</a>
-	<nav aria-label="Seções" bind:this={nav}>
-		<ul>
+<!-- Navegação em trilho de progresso: um quadradinho por seção, como os cubos da cena, ligados por
+     uma linha que se preenche conforme a página rola. As seções têm a mesma altura, então a linha
+     cheia chega em cada quadradinho junto com a seção dele. -->
+<header>
+	<nav aria-label="Seções">
+		<div class="track" aria-hidden="true">
+			<div class="fill" style:transform="scaleX({scroll.page})"></div>
+		</div>
+		<ol>
 			{#each SECTIONS as section, index (section.id)}
 				<li>
-					<a href="#{section.id}" data-index={index} aria-current={scroll.active === index ? 'true' : undefined}>
-						{section.label}
+					<a
+						href="#{section.id}"
+						class:passed={index <= scroll.active}
+						aria-current={scroll.active === index ? 'true' : undefined}
+					>
+						<span class="dot" aria-hidden="true"></span>
+						<span class="label">{section.label}</span>
 					</a>
 				</li>
 			{/each}
-		</ul>
+		</ol>
 	</nav>
-	<MotionToggle />
+	<div class="tool"><MotionToggle /></div>
 </header>
 
 <style>
-	/* três colunas: marca | seções (no centro exato da tela) | controle */
-	.bar {
-		position: fixed;
-		inset: 0 0 auto 0;
-		z-index: 50;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-		align-items: center;
-		gap: var(--space-2);
-		height: var(--size-nav);
-		padding-inline: var(--space-4);
-		background: color-mix(in srgb, var(--bg-deep) 62%, transparent);
-		border-bottom: 1px solid var(--border);
-		backdrop-filter: blur(12px);
-	}
-	.bar > :global(:last-child) {
-		justify-self: end;
-	}
-	.brand {
-		display: inline-flex;
-		align-items: center;
-		justify-self: start;
-		height: var(--size-touch);
-		padding-inline: var(--space-2);
-		font-family: var(--font-display);
-		font-size: var(--text-lg);
-		font-weight: 800;
-		line-height: 1;
-		text-decoration: none;
-	}
 	nav {
+		--col: 96px; /* largura de cada parada do trilho */
+		position: fixed;
+		top: var(--space-1);
+		left: 50%;
+		z-index: 50;
+		transform: translateX(-50%);
+	}
+	/* a linha vai do centro do primeiro quadradinho ao centro do último */
+	.track {
+		position: absolute;
+		top: 17px;
+		left: calc(var(--col) / 2);
+		right: calc(var(--col) / 2);
+		height: 2px;
+		background: repeating-linear-gradient(to right, var(--border-strong) 0 6px, transparent 6px 12px);
+	}
+	.fill {
+		height: 100%;
+		background: var(--accent);
+		transform-origin: left;
+	}
+	ol {
 		position: relative;
-		min-width: 0;
-		max-width: 100%;
-		overflow-x: auto;
-		scrollbar-width: none;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: var(--col);
 	}
-	nav::-webkit-scrollbar {
-		display: none;
-	}
-	ul {
+	a {
 		display: flex;
+		flex-direction: column;
 		align-items: center;
-		gap: var(--space-1);
-		width: max-content;
-	}
-	li {
-		display: flex;
-	}
-	nav a {
-		display: inline-flex;
-		align-items: center;
-		height: 36px;
-		padding-inline: var(--space-3);
-		border-radius: var(--radius-pill);
+		gap: 6px;
+		height: 52px;
+		padding-top: 10px;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 		font-weight: 600;
 		line-height: 1;
+		white-space: nowrap;
 		text-decoration: none;
+		text-shadow: 0 1px 10px var(--color-red-900);
+		transition: color var(--duration-fast) var(--ease-out);
+	}
+	/* o quadradinho mora numa caixa de tamanho fixo, para nada pular quando ele cresce */
+	.dot {
+		position: relative;
+		flex: none;
+		width: 16px;
+		height: 16px;
+	}
+	.dot::before {
+		content: '';
+		position: absolute;
+		inset: 4px;
+		background: var(--highlight);
 		transition:
-			color var(--duration-fast) var(--ease-out),
-			background-color var(--duration-fast) var(--ease-out);
+			inset var(--duration-base) var(--ease-out),
+			background-color var(--duration-base) var(--ease-out);
 	}
-	nav a:hover {
-		color: var(--text);
-		background: var(--surface);
-	}
-	nav a[aria-current='true'] {
-		color: var(--accent-contrast);
+	a.passed .dot::before,
+	a:hover .dot::before {
 		background: var(--accent);
 	}
+	a:hover,
+	a[aria-current='true'] {
+		color: var(--text);
+	}
+	a[aria-current='true'] .dot::before {
+		inset: 0;
+		box-shadow: 3px 3px 0 var(--color-red-700);
+	}
+	.tool {
+		position: fixed;
+		top: var(--space-2);
+		right: var(--space-3);
+		z-index: 50;
+		display: flex;
+	}
 	@media (min-width: 900px) {
-		.bar {
-			padding-inline: var(--space-8);
+		.tool {
+			right: var(--space-6);
 		}
 	}
 	@media (max-width: 899px) {
-		/* tela estreita: as seções ocupam o meio e rolam para o lado se não couberem */
-		.bar {
-			grid-template-columns: auto minmax(0, 1fr) auto;
+		/* tela estreita: o trilho encosta à esquerda e só a seção atual mostra o nome */
+		nav {
+			--col: 52px;
+			left: var(--space-3);
+			transform: none;
 		}
-	}
-	@media (pointer: coarse) {
-		/* no toque, a área clicável volta a ter 44px */
-		nav a {
-			height: var(--size-touch);
+		a:not([aria-current='true']) .label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
 		}
 	}
 </style>

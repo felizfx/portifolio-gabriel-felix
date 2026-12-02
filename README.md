@@ -45,7 +45,7 @@ Aliases de import: `#lib/...` aponta para `src/lib/...` (SvelteKit 3).
 
 ## Usabilidade (heurísticas de Nielsen)
 
-1. **Status visível** — seção atual marcada na navegação, barra de progresso, aviso de carregamento da cena, toast ao copiar o e-mail.
+1. **Status visível** — seção atual marcada na navegação, trilho que se preenche conforme a página rola, aviso de carregamento da cena, toast ao copiar o e-mail.
 2. **Linguagem do usuário** — rótulos diretos em português, ícones conhecidos.
 3. **Controle e liberdade** — pausar/retomar animações (fica salvo), rolagem nunca sequestrada, voltar ao topo.
 4. **Consistência** — um design system só; mesmos padrões de foco e hover.

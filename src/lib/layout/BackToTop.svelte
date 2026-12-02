@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { Button, Icon } from '../design-system/index';
+	import { SECTIONS } from '../content/site';
 	import { scroll } from '../state/scroll.svelte';
 
 	let visible = $derived(scroll.active >= 2);
+	// na última tela o rodapé entra por baixo: o botão sobe e fica logo acima dele, sem cobri-lo
+	let lifted = $derived(scroll.active === SECTIONS.length - 1);
 
 	function focusTop() {
 		// o foco acompanha o salto, para quem navega por teclado continuar do início
@@ -10,7 +13,7 @@
 	}
 </script>
 
-<div class="wrap" class:visible inert={!visible}>
+<div class="wrap" class:visible class:lifted inert={!visible}>
 	<Button href="#inicio" variant="secondary" onclick={focusTop}>
 		<Icon name="arrow-up" size={16} /> <span class="label">Voltar ao topo</span>
 	</Button>
@@ -24,7 +27,12 @@
 		z-index: 40;
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity var(--duration-base) var(--ease-out);
+		transition:
+			opacity var(--duration-base) var(--ease-out),
+			transform var(--duration-slow) var(--ease-out);
+	}
+	.wrap.lifted {
+		transform: translateY(calc(-1 * var(--size-footer)));
 	}
 	.wrap.visible {
 		opacity: 1;

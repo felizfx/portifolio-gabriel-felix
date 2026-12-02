@@ -1,10 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	/** `label` é o nome acessível da seção; o título visível vem do conteúdo. */
-	let { id, label, children }: { id: string; label: string; children: Snippet } = $props();
+	/** `last` reserva, no fim da seção, o espaço do rodapé que fica preso ao fim da página. */
+	type Props = { id: string; label: string; last?: boolean; children: Snippet };
+	let { id, label, last = false, children }: Props = $props();
 </script>
 
-<section {id} aria-label={label} data-section={id} tabindex="-1">
+<section {id} class:last aria-label={label} data-section={id} tabindex="-1">
 	{@render children()}
 </section>
 
@@ -22,10 +24,16 @@
 		scroll-snap-align: start;
 		scroll-margin-top: calc(-1 * var(--size-nav));
 	}
+	section.last {
+		padding-bottom: calc(var(--size-footer) + var(--space-8));
+	}
 	@media (max-width: 899px) {
 		/* tela estreita: menos respiro, para o conteúdo caber inteiro na parte visível da tela */
 		section {
 			padding-block: calc(var(--size-nav) + var(--space-4)) var(--space-8);
+		}
+		section.last {
+			padding-bottom: calc(var(--size-footer) + var(--space-4));
 		}
 	}
 </style>

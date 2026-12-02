@@ -5,7 +5,6 @@
 	import Footer from '#lib/layout/Footer.svelte';
 	import NavBar from '#lib/layout/NavBar.svelte';
 	import SceneStatusNote from '#lib/layout/SceneStatus.svelte';
-	import ScrollProgress from '#lib/layout/ScrollProgress.svelte';
 	import Scene, { type SceneStatus } from '#lib/scene/Scene.svelte';
 	import About from '#lib/sections/About.svelte';
 	import Contact from '#lib/sections/Contact.svelte';
@@ -28,7 +27,6 @@
 	<meta name="description" content="{site.name}, {site.role}. {site.tagline}" />
 </svelte:head>
 
-<ScrollProgress />
 <NavBar />
 
 <div class="backdrop"></div>

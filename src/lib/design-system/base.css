@@ -7,6 +7,9 @@
 html {
 	scroll-padding-top: var(--size-nav);
 	-webkit-text-size-adjust: 100%;
+	/* sem o "elástico" no começo e no fim da página */
+	overscroll-behavior: none;
+	background: var(--bg-deep);
 }
 
 /* As seções (design-system/Section) grudam na tela ao rolar. Em telas baixas ou no toque,
