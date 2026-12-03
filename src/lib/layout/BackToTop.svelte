@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { Button, Icon } from '../design-system/index';
 	import { SECTIONS } from '../content/site';
+	import { COUNCIL_STATION } from '../scene/stations';
 	import { scroll } from '../state/scroll.svelte';
 
-	let visible = $derived(scroll.active >= 2);
+	// no conselho a tela inteira é palco (órbita e cartão): o botão sai para não cobrir nada
+	let visible = $derived(scroll.active >= 2 && scroll.active !== COUNCIL_STATION);
 	// na última tela o rodapé entra por baixo: o botão sobe e fica logo acima dele, sem cobri-lo
 	let lifted = $derived(scroll.active === SECTIONS.length - 1);
 

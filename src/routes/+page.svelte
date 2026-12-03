@@ -8,6 +8,7 @@
 	import Scene, { type SceneStatus } from '#lib/scene/Scene.svelte';
 	import About from '#lib/sections/About.svelte';
 	import Contact from '#lib/sections/Contact.svelte';
+	import Council from '#lib/sections/Council.svelte';
 	import Experience from '#lib/sections/Experience.svelte';
 	import Hero from '#lib/sections/Hero.svelte';
 	import Skills from '#lib/sections/Skills.svelte';
@@ -36,6 +37,7 @@
 	<Hero />
 	<About />
 	<Experience />
+	<Council />
 	<Skills />
 	<Contact />
 </main>

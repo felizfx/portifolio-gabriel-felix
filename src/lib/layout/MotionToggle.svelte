@@ -79,8 +79,8 @@
 		text-transform: uppercase;
 		white-space: nowrap;
 	}
-	@media (max-width: 899px) {
-		/* no celular fica só o ícone; o nome continua disponível para leitores de tela */
+	@media (max-width: 1099px) {
+		/* em tela estreita fica só o ícone; o nome continua disponível para leitores de tela */
 		.pixel {
 			justify-content: center;
 			width: 38px;

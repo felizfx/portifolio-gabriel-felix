@@ -3,13 +3,14 @@
  * links, edite só este arquivo. Valores que começam com "TODO" aparecem marcados
  * como pendentes na página e nunca viram link.
  */
-export type SectionId = 'inicio' | 'sobre' | 'trajetoria' | 'skills' | 'contato';
+export type SectionId = 'inicio' | 'sobre' | 'trajetoria' | 'conselho' | 'skills' | 'contato';
 
 /** Seções da página, na ordem. Cada uma corresponde a uma estação da cena 3D. */
 export const SECTIONS: { id: SectionId; label: string }[] = [
 	{ id: 'inicio', label: 'Início' },
 	{ id: 'sobre', label: 'Sobre' },
 	{ id: 'trajetoria', label: 'Trajetória' },
+	{ id: 'conselho', label: 'Conselho' },
 	{ id: 'skills', label: 'Skills' },
 	{ id: 'contato', label: 'Contato' }
 ];
@@ -39,17 +40,20 @@ export const site = {
 		{ value: 'Full stack', label: 'do front ao back' }
 	],
 	about: [
-		'Sou desenvolvedor full stack. Comecei a trabalhar com software aos 15, passei pelo PicPay e hoje estou na Benup.',
-		'Cuido do produto de ponta a ponta: interface, API, banco de dados e cloud, com testes para manter tudo de pé.'
+		'Engenheiro de software full stack, com 4 anos de mercado. Comecei aos 15, passei três anos no PicPay e hoje estou na Benup.',
+		'Sou dev full stack de ponta a ponta, da interface ao banco de dados e à cloud, focado na resolução de problemas.'
 	],
 	jobs: [
 		{
 			company: 'Benup',
-			role: 'TODO: cargo',
+			role: 'Engenheiro de Software',
 			period: '2025 — hoje',
 			current: true,
 			stack: ['TypeScript', 'JavaScript', 'Deno', 'AWS', 'MongoDB', 'REST'],
-			highlights: []
+			highlights: [
+				'Atuo em um time de alta senioridade e maturidade.',
+				'Criei o Conselho: cinco IAs revisam cada pull request e o veredito sai de regras em código.'
+			]
 		},
 		{
 			company: 'PicPay',
@@ -63,9 +67,9 @@ export const site = {
 	skills: [
 		{ name: 'Linguagens', items: ['TypeScript', 'JavaScript', 'Java', 'SQL'] },
 		{ name: 'Backend', items: ['Node.js', 'Deno', 'Spring Boot', 'REST'] },
-		{ name: 'Dados', items: ['MongoDB', 'SQL'] },
-		{ name: 'Cloud', items: ['AWS'] },
-		{ name: 'Qualidade', items: ['Testes unitários'] }
+		{ name: 'Dados e cloud', items: ['MongoDB', 'AWS'] },
+		{ name: 'Qualidade', items: ['Testes unitários'] },
+		{ name: 'Como trabalho', items: ['Autonomia', 'Comunicação'] }
 	] satisfies SkillGroup[],
 	contact: {
 		email: 'garielfelixpinho@gmail.com',

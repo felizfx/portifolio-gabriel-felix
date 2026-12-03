@@ -9,6 +9,7 @@
 	import EyeFallback from './EyeFallback.svelte';
 	import { sceneQuality, supportsWebGL, type SceneQuality } from './quality';
 	import { staticFade } from './static-fade';
+	import { COUNCIL_STATION } from './stations';
 
 	/** Cena 3D fixa atrás da página. É decoração: o conteúdo nunca depende dela. */
 	let { status = $bindable('loading') }: { status?: SceneStatus } = $props();
@@ -55,7 +56,8 @@
 	});
 
 	// no celular a forma fica atrás do texto: esmaece fora do início para não atrapalhar a leitura
-	let dim = $derived(scroll.index + scroll.t > 0.35);
+	// (menos no conselho, onde a cena é o próprio conteúdo)
+	let dim = $derived(scroll.index + scroll.t > 0.35 && scroll.active !== COUNCIL_STATION);
 	// com as animações pausadas o olho sai de cena, inclusive o estático
 	let showFallbackEye = $derived(status !== 'ready' && scroll.active === 0 && motion.enabled);
 </script>

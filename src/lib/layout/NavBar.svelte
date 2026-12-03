@@ -32,7 +32,7 @@
 
 <style>
 	nav {
-		--col: 96px; /* largura de cada parada do trilho */
+		--col: 84px; /* largura de cada parada do trilho */
 		position: fixed;
 		top: var(--space-1);
 		left: 50%;
@@ -115,10 +115,15 @@
 			right: var(--space-6);
 		}
 	}
+	@media (min-width: 1100px) {
+		nav {
+			--col: 96px;
+		}
+	}
 	@media (max-width: 899px) {
 		/* tela estreita: o trilho encosta à esquerda e só a seção atual mostra o nome */
 		nav {
-			--col: 52px;
+			--col: min(50px, calc((100vw - 84px) / 6));
 			left: var(--space-3);
 			transform: none;
 		}

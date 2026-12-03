@@ -41,6 +41,7 @@
 	.highlights {
 		display: grid;
 		gap: var(--space-2);
+		margin-top: var(--space-2);
 		color: var(--text);
 	}
 	.highlights:empty {

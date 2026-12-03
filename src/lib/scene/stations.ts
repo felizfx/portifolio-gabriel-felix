@@ -56,8 +56,17 @@ export const STATIONS: Station[] = [
 		prop: 'stairs'
 	},
 	{
+		// Conselho: o olho no centro, de frente, com os membros girando em volta dele
+		center: at(3),
+		camera: { x: 0, y: 10, z: 50 },
+		target: { x: 0, y: 9, z: 0 },
+		mascot: { x: 0, y: 9, z: 0 },
+		mascotScale: 0.42,
+		prop: null
+	},
+	{
 		// Skills: banco, serviços e nuvem, bem de cima
-		center: at(3, -6),
+		center: at(4, -6),
 		camera: { x: -5, y: 32, z: 40 },
 		target: { x: 2, y: 5, z: 0 },
 		mascot: { x: 0.5, y: 13, z: -5 },
@@ -66,7 +75,7 @@ export const STATIONS: Station[] = [
 	},
 	{
 		// Contato: o olho volta a ficar grande, ao lado do envelope
-		center: at(4),
+		center: at(5),
 		camera: { x: 7, y: 12, z: 58 },
 		target: { x: 7, y: 8, z: 0 },
 		mascot: { x: -3.5, y: 9, z: 0 },
@@ -74,3 +83,6 @@ export const STATIONS: Station[] = [
 		prop: 'envelope'
 	}
 ];
+
+/** Índice da estação do conselho, onde o enquadramento centraliza o olho. */
+export const COUNCIL_STATION = 3;

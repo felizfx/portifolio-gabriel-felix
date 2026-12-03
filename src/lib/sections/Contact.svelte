@@ -15,7 +15,7 @@
 </script>
 
 <Section id="contato" label="Contato" last>
-	<SectionBody eyebrow="04 · Vamos conversar">
+	<SectionBody eyebrow="05 · Vamos conversar">
 		<Heading level={2}>Contato</Heading>
 		<Text size="lg">Quer conversar sobre uma vaga, um projeto ou só trocar ideia? Me chama.</Text>
 

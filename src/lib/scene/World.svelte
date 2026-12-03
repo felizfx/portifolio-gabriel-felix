@@ -24,20 +24,25 @@
 		Vector3
 	} from 'three';
 	import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+	import { council } from '../content/council';
 	import { motion } from '../state/motion.svelte';
 	import { scroll } from '../state/scroll.svelte';
 	import { BLINK_MS, blinkClosed, isDoubleBlink, lidCovers, nextBlinkDelay } from './blink';
-	import { burstFor, EXPLODE_MS, explodePose, withinRadius } from './explode';
+	import { councilStage } from './council-bridge.svelte';
+	import { debrisScale, heightField, stepDebris, type Debris } from './debris';
+	import { burstFor, EXPLODE_GRAVITY, EXPLODE_MS, withinRadius } from './explode';
 	import { fxState } from './fx';
 	import { gazeOffset, idleGaze, pointerToNdc } from './gaze';
 	import { morphSlot, type Pose } from './morph';
+	import { memberAngle, orbitPoint, spinToFront, type Point } from './orbit';
 	import type { SceneQuality } from './quality';
 	import { assembly, cameraPose, mascotPose, type CameraPose, type MascotPose } from './rig';
 	import { SAND_MS, sandGrains, sandPose } from './sand';
-	import { CREAM, RED_300, RED_500, RED_600, RED_700, RED_800, RED_900 } from './shapes/colors';
+	import { CREAM, RED_300, RED_500, RED_600, RED_700, RED_800 } from './shapes/colors';
+	import { councilVoxels } from './shapes/council';
 	import { EYE_HALF_HEIGHT, IRIS_Z, PUPIL_RADIUS, SHAPES } from './shapes/index';
 	import { fitShape, mulberry32, scatterSlots } from './slots';
-	import { MAT, STATIONS } from './stations';
+	import { COUNCIL_STATION, MAT, STATIONS } from './stations';
 	import type { Slot } from './types';
 
 	/**
@@ -102,6 +107,11 @@
 	const eyeGrains = sandGrains(eyeSlots, mulberry32(7));
 	// surpresa: clicar na pupila explode o olho
 	const eyeBursts = burstFor(eyeSlots, mulberry32(11));
+	// depois da explosão cada cubo vira um destroço solto no mundo, que cai e bate no cenário
+	const eyeDebris: Debris[] = eyeSlots.map(() => ({
+		x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rotX: 0, rotY: 0, spin: 0, half: 0, resting: true
+	}));
+	let debrisGravity = 0;
 	const eyeMesh = new InstancedMesh(cubeGeometry, cubeMaterial, eyeCount);
 	eyeMesh.frustumCulled = false;
 	eyeMesh.castShadow = quality.shadows;
@@ -111,6 +121,40 @@
 	mascot.add(eyeMesh);
 	const lid = new Color(RED_500);
 	const lidLine = new Color(RED_700);
+
+	// ---- conselho: um desenho de voxels por membro, girando em volta do olho na estação dele ----
+	const ORBIT_RADIUS = 13;
+	const ORBIT_SPEED = 0.22; // radianos por segundo: uma volta a cada ~28 s
+	const MEMBER_UNIT = 0.3;
+	const MEMBER_CELLS = 9;
+	const councilGroup = new Group();
+	{
+		const home = STATIONS[COUNCIL_STATION];
+		councilGroup.position.set(home.center.x + home.mascot.x, home.center.y + home.mascot.y, home.center.z + home.mascot.z);
+	}
+	councilGroup.visible = false;
+	const members = council.members.map((member) => {
+		const voxels = councilVoxels(member.id);
+		const slots = fitShape(voxels, voxels.length).map(toLinear);
+		const mesh = new InstancedMesh(cubeGeometry, cubeMaterial, slots.length);
+		slots.forEach((slot, i) => {
+			dummy.position.set(slot.x, slot.y, slot.z);
+			dummy.rotation.set(0, 0, 0);
+			dummy.scale.setScalar(1);
+			dummy.updateMatrix();
+			mesh.setMatrixAt(i, dummy.matrix);
+			mesh.setColorAt(i, scratchColor.setRGB(slot.r, slot.g, slot.b));
+		});
+		mesh.frustumCulled = false;
+		mesh.castShadow = quality.shadows;
+		const group = new Group();
+		group.add(mesh);
+		councilGroup.add(group);
+		return { group, grow: 1 };
+	});
+	const orbit: Point = { x: 0, y: 0, z: 0 };
+	let spin = 0;
+	let spinEase = 1;
 
 	// ---- objetos das estações: um único InstancedMesh, com uma faixa de cubos por estação ----
 	type Detail = { index: number; off: Color | null };
@@ -153,6 +197,14 @@
 		ranges.push({ station: index, start: propCount, home, loose, drawn: -1, details });
 		propCount += home.length;
 	});
+	// mapa de alturas do cenário, para os cubos do olho baterem nele: chão, bancadas e objetos
+	const terrain = heightField(
+		ranges.flatMap((range) => range.home.map((slot) => ({ x: slot.x, y: slot.y, z: slot.z, size: slot.scale }))),
+		(x, z) =>
+			STATIONS.some((s) => Math.abs(x - s.center.x) < MAT.width / 2 && Math.abs(z - s.center.z) < MAT.depth / 2)
+				? 0
+				: -MAT.height
+	);
 	const propMesh = new InstancedMesh(cubeGeometry, cubeMaterial, propCount);
 	propMesh.frustumCulled = false;
 	propMesh.castShadow = quality.shadows;
@@ -336,20 +388,30 @@
 
 	let framedWidth = 0;
 	let framedHeight = 0;
+	let framedFocus = -1;
 
-	/** Enquadramento: o assunto fica à direita no desktop; no celular fica no alto, atrás do texto centralizado. */
+	/**
+	 * Enquadramento: o assunto fica à direita no desktop; no celular fica no alto, atrás do texto
+	 * centralizado. Na estação do conselho (`focus` = 1) ele vem para o meio da tela.
+	 */
 	function layout(): void {
 		const { width, height } = size.current;
 		if (width === 0 || height === 0) return;
-		if (width >= DESKTOP_MIN_WIDTH) camera.setViewOffset(width, height, -0.2 * width, 0, width, height);
-		else camera.setViewOffset(width, height, 0, 0.3 * height, width, height);
+		const focus = assembly(position, COUNCIL_STATION);
+		if (width >= DESKTOP_MIN_WIDTH) {
+			camera.setViewOffset(width, height, -0.2 * width * (1 - focus), -0.045 * height * focus, width, height);
+		} else {
+			camera.setViewOffset(width, height, 0, (0.3 * (1 - focus) - 0.05 * focus) * height, width, height);
+		}
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
 		framedWidth = width;
 		framedHeight = height;
+		framedFocus = focus;
 	}
 
 	function placeCamera(): void {
+		if (assembly(position, COUNCIL_STATION) !== framedFocus) layout();
 		cameraPose(position, cam);
 		target.set(cam.tx, cam.ty, cam.tz);
 		camera.position.set(cam.x, cam.y, cam.z);
@@ -359,6 +421,7 @@
 		const reach = width >= DESKTOP_MIN_WIDTH ? 1.2 : 1.4;
 		if (aspect < reach) camera.position.sub(target).multiplyScalar(Math.min(3.2, reach / aspect)).add(target);
 		camera.lookAt(target);
+		camera.updateMatrixWorld(); // para projetar pontos na tela ainda neste quadro
 
 		// o sol acompanha a câmera, para a sombra ter resolução onde se está olhando
 		sun.position.set(target.x - 26, 52, target.z + 34);
@@ -410,14 +473,27 @@
 		exploding: number | null,
 		lookX: number,
 		lookY: number,
-		closed: number
+		closed: number,
+		step = 0
 	): void {
+		const shrink = exploding !== null ? debrisScale(exploding, EXPLODE_MS) : 1;
 		// a linha onde as pálpebras se encontram fica mais escura, como cílios
 		const seam = (EYE_HALF_HEIGHT + 0.5) * (1 - Math.min(1, closed));
 		for (let i = 0; i < eyeCount; i++) {
 			const slot = eyeSlots[i];
 			if (exploding !== null) {
-				explodePose(slot, eyeBursts[i], exploding, pose);
+				// destroço: já está em coordenadas do mundo (o grupo do olho fica neutro durante a explosão)
+				const piece = eyeDebris[i];
+				stepDebris(piece, step, debrisGravity, terrain);
+				pose.x = piece.x;
+				pose.y = piece.y;
+				pose.z = piece.z;
+				pose.r = slot.r;
+				pose.g = slot.g;
+				pose.b = slot.b;
+				pose.rotX = piece.rotX;
+				pose.rotY = piece.rotY;
+				pose.scale = piece.half * 2 * shrink;
 			} else if (building !== null) {
 				sandPose(slot, eyeGrains[i], building, pose);
 			} else {
@@ -494,6 +570,81 @@
 		}
 	}
 
+	/** Os membros do conselho giram em volta do olho; a posição de cada um na tela vai para a seção. */
+	function writeCouncil(delta: number): void {
+		const focus = assembly(position, COUNCIL_STATION);
+		councilGroup.visible = focus > 0.01;
+		councilStage.presence = focus;
+		if (!councilGroup.visible) return;
+
+		const chosen = councilStage.selected;
+		if (chosen >= 0) {
+			// o membro escolhido vem para a frente, embaixo do olho, e o giro para ali
+			spin += spinToFront(chosen, members.length, spin) * (1 - Math.exp(-delta * 5));
+			spinEase = 0;
+		} else {
+			// o giro segura enquanto o ponteiro está em cima de um membro
+			spinEase += ((councilStage.hold ? 0 : 1) - spinEase) * (1 - Math.exp(-delta * 3));
+			spin += delta * ORBIT_SPEED * spinEase;
+		}
+
+		const width = window.innerWidth;
+		const height = window.innerHeight;
+		const narrow = width < DESKTOP_MIN_WIDTH;
+		// inclinação baixa: a órbita fica abaixo do título e deixa espaço embaixo para o detalhe do membro
+		const tilt = narrow ? 0.36 : 0.27;
+		const pixelsPerRadian = height / ((CAMERA_FOV * Math.PI) / 180);
+		const ease = 1 - Math.exp(-delta * 10);
+		members.forEach((member, i) => {
+			orbitPoint(memberAngle(i, members.length, spin), ORBIT_RADIUS, tilt, orbit);
+			member.grow += ((councilStage.selected === i ? 1.15 : 1) - member.grow) * ease;
+			const scale = MEMBER_UNIT * (narrow ? 1.6 : 1) * focus * member.grow;
+			member.group.position.set(orbit.x, orbit.y + Math.sin(clock * 1.3 + i * 1.7) * 0.3, orbit.z);
+			member.group.scale.setScalar(scale);
+			member.group.quaternion.copy(camera.quaternion);
+			member.group.rotateY(Math.sin(clock * 0.9 + i) * 0.35);
+
+			projected.copy(member.group.position).add(councilGroup.position);
+			const distance = projected.distanceTo(camera.position);
+			projected.project(camera);
+			const spot = councilStage.spots[i];
+			spot.x = ((projected.x + 1) / 2) * width;
+			spot.y = ((1 - projected.y) / 2) * height;
+			spot.size = (MEMBER_CELLS * scale * pixelsPerRadian) / distance;
+			spot.front = orbit.z >= 0;
+		});
+	}
+
+	/** Solta os cubos do olho no mundo, cada um com a velocidade da explosão. */
+	function startExplosion(): void {
+		mascot.updateMatrixWorld(true);
+		const cell = mascot.scale.z; // lado de um cubo do olho, no mundo
+		debrisGravity = EXPLODE_GRAVITY * cell;
+		eyeSlots.forEach((slot, i) => {
+			const burst = eyeBursts[i];
+			const moved = IRIS_PARTS.has(slot.part);
+			const x = slot.x + (moved ? gazeX : 0);
+			const y = slot.y + (moved ? gazeY : 0);
+			const piece = eyeDebris[i];
+			projected.set(x, y, slot.z);
+			mascot.localToWorld(projected);
+			piece.x = projected.x;
+			piece.y = projected.y;
+			piece.z = projected.z;
+			// a velocidade nasce no espaço do olho (células por segundo) e é levada para o mundo
+			projected.set(x + burst.vx, y + burst.vy, slot.z + burst.vz);
+			mascot.localToWorld(projected);
+			piece.vx = projected.x - piece.x;
+			piece.vy = projected.y - piece.y;
+			piece.vz = projected.z - piece.z;
+			piece.rotX = piece.rotY = 0;
+			piece.spin = burst.spin;
+			piece.half = (cell * slot.scale) / 2;
+			piece.resting = slot.scale === 0;
+		});
+		explodeStart = performance.now();
+	}
+
 	function announce(): void {
 		if (announced) return;
 		announced = true;
@@ -517,6 +668,8 @@
 
 		placeCamera();
 		writeProps(true);
+		writeCouncil(delta);
+		if (!councilStage.live) councilStage.live = true;
 		dust.position.y = Math.sin(clock * 0.25) * 1.2;
 		dust.position.x = Math.sin(clock * 0.11) * 2;
 
@@ -571,19 +724,39 @@
 				wantX = gaze.dx;
 				wantY = gaze.dy * 0.6;
 			}
+			// no conselho, o olho encara o membro escolhido
+			const chosen = councilStage.selected;
+			if (chosen >= 0 && councilStage.presence > 0.6) {
+				const spot = councilStage.spots[chosen];
+				const ndc = pointerToNdc(spot.x, spot.y, window.innerWidth, window.innerHeight);
+				projected.copy(mascot.position).project(camera);
+				leanX = ndc.x - projected.x;
+				leanY = ndc.y - projected.y;
+				const gaze = gazeOffset(leanX * 3, leanY * 3);
+				wantX = gaze.dx;
+				wantY = gaze.dy * 0.6;
+			}
 		}
 		// a íris vai até o alvo num movimento rápido, como um olho de verdade
 		const snap = 1 - Math.exp(-delta * 16);
 		gazeX += (wantX - gazeX) * snap;
 		gazeY += (wantY - gazeY) * snap;
-		writeEye(building, exploding, gazeX, gazeY, ready ? currentBlink(now) : 0);
+		// durante a explosão os cubos vivem soltos no mundo: o grupo do olho fica neutro
+		if (exploding !== null) {
+			mascot.position.set(0, 0, 0);
+			mascot.quaternion.identity();
+			mascot.scale.setScalar(1);
+		}
+		writeEye(building, exploding, gazeX, gazeY, ready ? currentBlink(now) : 0, Math.min(delta, 1 / 30));
 
 		const ease = 1 - Math.exp(-delta * 5);
 		tiltY += (Math.max(-1, Math.min(1, leanX)) * 0.2 - tiltY) * ease;
 		tiltX += (Math.max(-1, Math.min(1, -leanY)) * 0.14 - tiltX) * ease;
-		mascot.quaternion.copy(camera.quaternion);
-		mascot.rotateX(tiltX);
-		mascot.rotateY(tiltY);
+		if (exploding === null) {
+			mascot.quaternion.copy(camera.quaternion);
+			mascot.rotateX(tiltX);
+			mascot.rotateY(tiltY);
+		}
 
 		announce();
 	}
@@ -594,8 +767,11 @@
 		placeCamera();
 		for (const range of ranges) range.drawn = -1;
 		writeProps(false);
-		// com as animações pausadas o olho sai de cena (parado, ele só fica encarando)
+		// com as animações pausadas o olho sai de cena (parado, ele só fica encarando), e o conselho com ele
 		mascot.visible = false;
+		councilGroup.visible = false;
+		councilStage.presence = 0;
+		if (councilStage.live) councilStage.live = false;
 		announce();
 		invalidate();
 	}
@@ -654,7 +830,7 @@
 			const center = toScreen(gazeX, gazeY);
 			const edge = toScreen(gazeX + PUPIL_RADIUS + 0.6, gazeY);
 			const radius = Math.hypot(edge.x - center.x, edge.y - center.y);
-			if (withinRadius(event.clientX, event.clientY, center.x, center.y, radius)) explodeStart = performance.now();
+			if (withinRadius(event.clientX, event.clientY, center.x, center.y, radius)) startExplosion();
 		};
 		window.addEventListener('click', onClick);
 		window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -665,6 +841,8 @@
 			window.removeEventListener('click', onClick);
 			canvas.removeEventListener('webglcontextlost', onContextLost);
 			stopWatchingSize();
+			councilStage.live = false;
+			councilStage.presence = 0;
 			scene.fog = null;
 			for (const item of disposables) item.dispose();
 			sun.dispose();
@@ -680,3 +858,4 @@
 <T is={world} />
 <T is={dust} />
 <T is={mascot} />
+<T is={councilGroup} />

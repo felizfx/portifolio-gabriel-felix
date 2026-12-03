@@ -35,7 +35,7 @@ Para publicar em um sub-caminho (ex.: GitHub Pages em `/portfolio`): `BASE_PATH=
 src/lib/
   design-system/   tokens e componentes base
   content/         conteúdo do site
-  sections/        as cinco seções da página
+  sections/        as seis seções da página
   layout/          navegação, progresso, pausa de animações, avisos
   scene/           cena 3D: formas, câmera, olho, mundo
   state/           rolagem e preferência de animação

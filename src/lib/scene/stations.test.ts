@@ -1,12 +1,20 @@
 import { expect, test } from 'vitest';
 import { SHAPES } from './shapes/index';
-import { MAT, STATIONS } from './stations';
+import { COUNCIL_STATION, MAT, STATIONS } from './stations';
 
 test('há uma estação por seção, com o olho grande na primeira', () => {
-	expect(STATIONS).toHaveLength(5);
+	expect(STATIONS).toHaveLength(6);
 	expect(STATIONS[0].prop).toBeNull();
 	expect(STATIONS[0].mascotScale).toBe(1);
-	expect(STATIONS.slice(1).map((s) => s.prop)).toEqual(['laptop', 'stairs', 'stack', 'envelope']);
+	expect(STATIONS.slice(1).map((s) => s.prop)).toEqual(['laptop', 'stairs', null, 'stack', 'envelope']);
+});
+
+test('no conselho o olho fica no centro do enquadramento, de frente para a câmera', () => {
+	const station = STATIONS[COUNCIL_STATION];
+	expect(station.prop).toBeNull();
+	expect(station.mascot.x).toBe(station.target.x);
+	expect(station.mascot.y).toBe(station.target.y);
+	expect(station.camera.x).toBe(station.target.x);
 });
 
 test('os tapetes das estações não se sobrepõem', () => {

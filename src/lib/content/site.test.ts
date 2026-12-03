@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
-import { STATIONS } from '../scene/stations';
+import { COUNCIL_STATION, STATIONS } from '../scene/stations';
 import { isTodo, SECTIONS, site } from './site';
 
 test('há uma seção para cada estação da cena 3D, na ordem certa', () => {
-	expect(SECTIONS.map((s) => s.id)).toEqual(['inicio', 'sobre', 'trajetoria', 'skills', 'contato']);
+	expect(SECTIONS.map((s) => s.id)).toEqual(['inicio', 'sobre', 'trajetoria', 'conselho', 'skills', 'contato']);
+	expect(SECTIONS[COUNCIL_STATION].id).toBe('conselho');
 	expect(SECTIONS).toHaveLength(STATIONS.length);
 });
 
@@ -58,4 +59,24 @@ test('os períodos de cada empresa estão preenchidos', () => {
 test('os contatos estão preenchidos', () => {
 	expect(site.contact.email).toBe('garielfelixpinho@gmail.com');
 	expect(site.contact.github).toBe('https://github.com/felizfx/');
+});
+
+test('a Benup aparece com o cargo e com o Conselho como entrega', () => {
+	const [benup] = site.jobs;
+	expect(isTodo(benup.role)).toBe(false);
+	expect(benup.highlights.join(' ')).toMatch(/alta senioridade e maturidade/i);
+	expect(benup.highlights.join(' ')).toMatch(/Conselho/);
+});
+
+test('as skills comportamentais informadas aparecem', () => {
+	const all = site.skills.flatMap((group) => group.items);
+	expect(all).toContain('Autonomia');
+	expect(all).toContain('Comunicação');
+});
+
+test('o resumo fala de resolver problemas de ponta a ponta, sem clichê e sem citar o Conselho', () => {
+	expect(site.about.join(' ')).toMatch(/de ponta a ponta/);
+	expect(site.about.join(' ')).toMatch(/resolução de problemas/);
+	expect(site.about.join(' ')).not.toMatch(/Conselho/);
+	expect(site.about.join(' ')).not.toMatch(/novos desafios/i);
 });
