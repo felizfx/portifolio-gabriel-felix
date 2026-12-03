@@ -38,10 +38,15 @@
 
 	let how = $state<HTMLElement>();
 
-	/** Clicar fora do painel "Como funciona" fecha ele. */
+	/** Clicar fora do painel "Como funciona" ou do detalhe de um membro fecha o que estiver aberto. */
 	function onWindowClick(event: MouseEvent) {
 		// composedPath guarda o caminho do clique mesmo se o botão clicado já saiu da página
-		if (howOpen && how && !event.composedPath().includes(how)) howOpen = false;
+		const path = event.composedPath();
+		if (howOpen && how && !path.includes(how)) howOpen = false;
+		if (councilStage.selected < 0) return;
+		// cliques no próprio detalhe ou num membro (que já troca a escolha sozinho) não contam como "fora"
+		const inside = path.some((node) => node === detail || (node instanceof Element && node.classList.contains('member')));
+		if (!inside) councilStage.selected = -1;
 	}
 
 	function onKeydown(event: KeyboardEvent) {

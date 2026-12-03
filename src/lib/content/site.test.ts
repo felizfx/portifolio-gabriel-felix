@@ -79,4 +79,5 @@ test('o resumo fala de resolver problemas de ponta a ponta, sem clichê e sem ci
 	expect(site.about.join(' ')).toMatch(/resolução de problemas/);
 	expect(site.about.join(' ')).not.toMatch(/Conselho/);
 	expect(site.about.join(' ')).not.toMatch(/novos desafios/i);
+	expect(site.about.join(' ')).not.toMatch(/aos 15/);
 });

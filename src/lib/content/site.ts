@@ -40,7 +40,7 @@ export const site = {
 		{ value: 'Full stack', label: 'do front ao back' }
 	],
 	about: [
-		'Engenheiro de software full stack, com 4 anos de mercado. Comecei aos 15, passei três anos no PicPay e hoje estou na Benup.',
+		'Engenheiro de software full stack, com 4 anos de mercado. Passei três anos no PicPay e hoje estou na Benup.',
 		'Sou dev full stack de ponta a ponta, da interface ao banco de dados e à cloud, focado na resolução de problemas.'
 	],
 	jobs: [
