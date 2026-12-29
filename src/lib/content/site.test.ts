@@ -8,12 +8,20 @@ test('há uma seção para cada estação da cena 3D, na ordem certa', () => {
 	expect(SECTIONS).toHaveLength(STATIONS.length);
 });
 
-test('todas as tecnologias informadas aparecem em algum grupo', () => {
+test('as skills apresentam o currículo: o que o mercado procura, em grupos', () => {
+	expect(site.skills.map((group) => group.name)).toEqual(['Linguagens', 'Backend', 'Cloud e entrega', 'Dados', 'IA', 'Como trabalho']);
 	const all = site.skills.flatMap((group) => group.items);
-	for (const tech of ['AWS', 'Node.js', 'TypeScript', 'JavaScript', 'Deno', 'MongoDB', 'SQL', 'Java', 'Spring Boot', 'Testes unitários']) {
-		expect(all, tech).toContain(tech);
+	for (const item of ['TypeScript', 'JavaScript', 'Java', 'APIs REST', 'Microsserviços', 'Mensageria e filas', 'Node.js', 'Deno', 'AWS', 'Docker', 'CI/CD', 'Observabilidade', 'MongoDB', 'SQL relacional', 'Modelagem de dados', 'Redis', 'IA aplicada e agentes', 'Code review automatizado']) {
+		expect(all, item).toContain(item);
 	}
 	expect(site.skills.every((group) => group.items.length > 0)).toBe(true);
+});
+
+test('as skills não listam frameworks nem o grupo de qualidade', () => {
+	const all = site.skills.flatMap((group) => group.items);
+	expect(all).not.toContain('Spring Boot');
+	expect(all).not.toContain('Testes unitários');
+	expect(site.skills.map((group) => group.name)).not.toContain('Qualidade');
 });
 
 test('a trajetória lista a empresa atual primeiro', () => {
@@ -45,11 +53,6 @@ test('cada empresa lista as tecnologias usadas nela', () => {
 	expect(picpay.stack).toEqual(['Java', 'Spring Boot', 'MongoDB', 'AWS']);
 });
 
-test('toda tecnologia usada numa empresa também aparece nas skills', () => {
-	const skills = site.skills.flatMap((group) => group.items);
-	for (const tech of site.jobs.flatMap((job) => job.stack)) expect(skills, tech).toContain(tech);
-});
-
 test('os períodos de cada empresa estão preenchidos', () => {
 	const [benup, picpay] = site.jobs;
 	expect(benup.period).toBe('2025 — hoje');
@@ -57,7 +60,7 @@ test('os períodos de cada empresa estão preenchidos', () => {
 });
 
 test('os contatos estão preenchidos', () => {
-	expect(site.contact.email).toBe('garielfelixpinho@gmail.com');
+	expect(site.contact.email).toBe('gabrielfelixpinho@gmail.com');
 	expect(site.contact.github).toBe('https://github.com/felizfx/');
 });
 

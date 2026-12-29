@@ -65,14 +65,15 @@ export const site = {
 		}
 	] satisfies Job[],
 	skills: [
-		{ name: 'Linguagens', items: ['TypeScript', 'JavaScript', 'Java', 'SQL'] },
-		{ name: 'Backend', items: ['Node.js', 'Deno', 'Spring Boot', 'REST'] },
-		{ name: 'Dados e cloud', items: ['MongoDB', 'AWS'] },
-		{ name: 'Qualidade', items: ['Testes unitários'] },
+		{ name: 'Linguagens', items: ['TypeScript', 'JavaScript', 'Java'] },
+		{ name: 'Backend', items: ['APIs REST', 'Microsserviços', 'Mensageria e filas', 'Node.js', 'Deno'] },
+		{ name: 'Cloud e entrega', items: ['AWS', 'Docker', 'CI/CD', 'Observabilidade'] },
+		{ name: 'Dados', items: ['MongoDB', 'SQL relacional', 'Modelagem de dados', 'Redis'] },
+		{ name: 'IA', items: ['IA aplicada e agentes', 'Code review automatizado'] },
 		{ name: 'Como trabalho', items: ['Autonomia', 'Comunicação'] }
 	] satisfies SkillGroup[],
 	contact: {
-		email: 'garielfelixpinho@gmail.com',
+		email: 'gabrielfelixpinho@gmail.com',
 		linkedin: 'https://www.linkedin.com/in/gabriel-felix-9b8397264/',
 		github: 'https://github.com/felizfx/'
 	}
