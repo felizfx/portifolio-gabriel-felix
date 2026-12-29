@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { site } from '../content/site';
-	import { Button, Heading, Icon, Section, Text } from '../design-system/index';
+	import { Button, Heading, Icon, Link, Section, Text } from '../design-system/index';
 	import { motion } from '../state/motion.svelte';
 	import { scroll } from '../state/scroll.svelte';
 	import SectionBody from './SectionBody.svelte';
@@ -20,6 +21,7 @@
 				<Button href="#trajetoria" size="lg">Ver trajetória</Button>
 				<Button href="#contato" size="lg" variant="secondary">Contato</Button>
 			</div>
+			<Link href={resolve('/casa')}>Visitar a casa</Link>
 		</div>
 	</SectionBody>
 	<p class="hint" class:hidden={!showHint} aria-hidden={!showHint}>
